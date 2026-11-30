@@ -13,18 +13,18 @@ npm run dev
 
 Open [http://127.0.0.1:4173](http://127.0.0.1:4173). After changing content or assets, run `npm run build` to refresh the running preview. `npm run preview` serves an existing build.
 
-| Path                                                          | What to edit                                                                                               |
-| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `site/pages/`                                                 | One HTML template per page. Edit `home.html` for the homepage or the file that matches another page’s URL. |
-| `site/layouts/`                                               | Shared HTML, header, footer, navigation, and breadcrumbs                                                   |
-| `site/page-titles.json`                                       | Page registration and browser tab titles                                                                   |
-| `site/plumline-directory.json`, `site/resources.json`, `site/config.mjs` | Published directory, resource listings, and shared links                                                     |
-| `scripts/build-site.mjs`                                      | Reads the templates and data and writes the website                                                        |
-| `public/assets/`                                              | Styles, browser JavaScript, images, and public documents                                                   |
-| `api/events.js` and `lib/events.mjs`                          | Calendar endpoint and Groups.io feed processing                                                            |
-| `vercel.json`                                                 | Build settings, legacy redirects, and response headers                                                     |
-| `tests/`                                                      | Unit tests and browser checks                                                                              |
-| `dist/`                                                       | Generated website, rebuilt by `npm run build` and ignored by Git                                           |
+| Path                                                                     | What to edit                                                                                               |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `site/pages/`                                                            | One HTML template per page. Edit `home.html` for the homepage or the file that matches another page’s URL. |
+| `site/layouts/`                                                          | Shared HTML, header, footer, navigation, and breadcrumbs                                                   |
+| `site/page-titles.json`                                                  | Page registration and browser tab titles                                                                   |
+| `site/plumline-directory.json`, `site/resources.json`, `site/config.mjs` | Published directory, resource listings, and shared links                                                   |
+| `scripts/build-site.mjs`                                                 | Reads the templates and data and writes the website                                                        |
+| `public/assets/`                                                         | Styles, browser JavaScript, images, and public documents                                                   |
+| `api/events.js` and `lib/events.mjs`                                     | Calendar endpoint and Groups.io feed processing                                                            |
+| `vercel.json`                                                            | Build settings, legacy redirects, and response headers                                                     |
+| `tests/`                                                                 | Unit tests and browser checks                                                                              |
+| `dist/`                                                                  | Generated website, rebuilt by `npm run build` and ignored by Git                                           |
 
 Page templates use [Mustache](https://github.com/janl/mustache.js/#templates). Edit ordinary HTML for copy and layout. Leave placeholders such as `{{{monthTable}}}` in place unless you’re changing that feature. A matching `.mjs` file contains the data or rendering logic for pages that need it. Repeated sangha cards use `site/pages/partials/sangha-card.html`. To add a page, add its HTML file and an entry in `site/page-titles.json`.
 
@@ -44,31 +44,24 @@ git push -u origin fix/example
 
 GitHub Actions runs lint, unit tests, the build, internal link checks, and the fixture-based Plumline browser check for pull requests into `main` and pushes to `main`. Review the diff and checks before squash-merging. For visual changes, record the tested commit, build mode, pages, and screen sizes. The repository's GitHub plan currently requires this review convention to be followed manually.
 
-## First change: update a sangha listing
+## Plumline directory
 
-1. Start a branch from current `main` using the steps above.
-2. Confirm the change with the organizer and correct the upstream Plumline listing. Review the API candidate as described below and preserve the listing’s local ID so existing links keep working.
-3. Run `npm run dev` and open [Find a Sangha locally](http://127.0.0.1:4173/find-a-sangha.html). Search for the group, expand its card, and check the edited details and relevant filters.
-4. Open a pull request with the confirmed change, its source, and what you checked in the preview. The directory, homepage schedule, and browser filters all use the same source data.
+Edit meeting information in Plumline. The **Sync Plumline directory** workflow checks the API daily at 10:17 UTC. A maintainer can also run it from the Actions tab. The workflow uses the repository secret `PLUMLINE_API_KEY` and selects the MCGB listings by their stable IDs in `site/plumline-roster.json`.
 
-## Plumline directory preview
+The workflow sends the previous ETag in `If-None-Match`. HTTP 304 leaves the public data as it is. On HTTP 200 the importer normalizes the selected listings and compares them against `site/plumline-directory.json`. Changes to a selected listing produce a data-only commit to `main` after tests and a production build pass. Vercel rebuilds from that commit. API and validation failures preserve the last successful deployment. A listing that disappears from Plumline leaves the snapshot on the next successful sync.
+
+Find a Sangha and Today’s Sanghas use the same snapshot. Structured meetings drive the daily schedule and date filters. Text schedules display the description supplied by Plumline on the sangha card. A profile or group website provides a way to join.
+
+Use `node scripts/refresh-plumline.mjs --review-matches` with the private API key to find IDs when adding a sangha to the roster. Roster entries control directory membership and identify public locations that may be mapped.
+
+### Local fixture preview
 
 ```sh
 npm run build:plumline-preview
 MCGB_PREVIEW_PORT=4175 npm run preview
 ```
 
-Open [Find a Sangha with sample data](http://127.0.0.1:4175/find-a-sangha.html) and the [homepage schedule](http://127.0.0.1:4175/). The fixture preview exercises the importer, map, and schedule without contacting Plumline. The normal local build and Vercel deployments use the same reviewed API snapshot in `site/plumline-directory.json`. The editorial listings in `site/sanghas.json` provide fallback records to the importer. With the sample preview running, run `TEST_BASE=http://127.0.0.1:4175 node tests/plumline-finder-browser.mjs` for the focused browser check.
-
-While source records are being corrected, the directory withholds Dandelions’ disputed in-person sitting and links to the [teacher’s schedule](https://www.yenkuei.org/services). The directory includes the [Wake Up Boston organizer’s December 13 sitting](https://bostonwakeup.substack.com/about) if it is missing from the snapshot. Find a Sangha and Today’s Sanghas use the same reviewed schedule.
-
-After obtaining a key, provide it via the private `PLUMLINE_API_KEY` environment variable and run `node scripts/refresh-plumline.mjs --review-matches`. Check the proposed associations against the public listings and organizer records before adding IDs to `site/plumline-roster.json`. Confirm which venues can be pinned or used for directions. Keep pending or local-only groups on the editorial data until reviewed.
-
-Run `node scripts/refresh-plumline.mjs` to create a private review candidate. To inspect that candidate locally, pass it to `npm run build -- --plumline-snapshot .cache/plumline/candidate.json`. Review missing groups, contact routes, map pins, and schedule exceptions. To publish a reviewed candidate, update only the normalized `sanghas` array in `site/plumline-directory.json` and open a pull request. The preview and production builds read that same file. Retain the approved live candidate as `site/plumline-approved.json` for comparison when available. A failed check leaves the published directory available.
-
-The **Check Plumline directory** workflow is configured for 10:17 UTC daily. GitHub schedules the workflow after it reaches the default branch. The check requires `PLUMLINE_API_KEY` and compares results with the last approved live snapshot in `site/plumline-approved.json`, when available. The run summary records HTTP 200 or 304 and whether a candidate needs review. A missing key or roster fails the check.
-
-Local imports and scheduled checks send the last applicable ETag in `If-None-Match`. HTTP 304 confirms the upstream response is unchanged. A public repository records pending review after HTTP 304 without another download. A private runner can make one full request to restore a missing pending artifact. Changes to the roster, baseline, or importer trigger a new review of the data. GitHub caches the validator and review metadata. Private repositories can retain a candidate artifact. In this public repository, the summary records that review is pending and the normalized candidate is retrieved locally. Publishing the snapshot is a separate review and deployment step.
+Open [Find a Sangha](http://127.0.0.1:4175/find-a-sangha.html) or run `TEST_BASE=http://127.0.0.1:4175 node tests/plumline-finder-browser.mjs` against the fixture preview.
 
 ## Verification
 

@@ -5,21 +5,22 @@ import { parseArgs } from "node:util";
 import { fetchPlumlineDirectory } from "../lib/plumline-fetch.mjs";
 import { normalizePlumlineSnapshot, reviewPlumlineMatches } from "../lib/plumline.mjs";
 
-const checkStateFile = ".cache/plumline/check-state.json";
-const approvedFile = "site/plumline-approved.json";
-const importerFiles = ["../lib/plumline.mjs", "../lib/plumline-fetch.mjs", "../site/config.mjs"];
+const publishedFile = "site/plumline-directory.json";
+const stateFile = ".cache/plumline/sync-state.json";
+const baselineFile = "site/sanghas.json";
 const jsonFile = async (filename) => JSON.parse(await readFile(filename, "utf8"));
+const digest = (value) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 
-async function optionalJson(filename, { cache = false } = {}) {
+async function readCache(filename) {
   try {
     return await jsonFile(filename);
   } catch (error) {
-    if (error.code === "ENOENT" || (cache && error instanceof SyntaxError)) return null;
-    throw new Error("Unable to read a local Plumline review file.");
+    if (error.code === "ENOENT" || error instanceof SyntaxError) return null;
+    throw error;
   }
 }
 
-async function writePrivateJson(filename, value) {
+async function writeJson(filename, value) {
   const target = path.resolve(filename);
   await mkdir(path.dirname(target), { recursive: true, mode: 0o700 });
   const pending = target + "." + randomUUID() + ".tmp";
@@ -31,171 +32,111 @@ async function writePrivateJson(filename, value) {
   }
 }
 
-function digest(value) {
-  return createHash("sha256").update(JSON.stringify(value)).digest("hex");
-}
-
-function directoryRevision({ sanghas, review }) {
-  return digest([sanghas, review]);
-}
-
 async function refresh() {
   const { values } = parseArgs({
     options: {
       fixture: { type: "string" },
       roster: { type: "string", default: "site/plumline-roster.json" },
       output: { type: "string" },
-      previous: { type: "string" },
-      scheduled: { type: "boolean" },
-      "metadata-only": { type: "boolean" },
+      publish: { type: "boolean" },
       "review-matches": { type: "boolean" },
     },
   });
-  const { fixture, roster: rosterFile, scheduled } = values;
-  const previousFile = values.previous ?? (scheduled ? approvedFile : undefined);
-  const reviewOnly = values["review-matches"];
-  const metadataOnly = values["metadata-only"];
-  if (metadataOnly && !scheduled) throw new Error("--metadata-only requires --scheduled.");
+  const { fixture, roster: rosterFile, publish } = values;
+  const reviewMatches = values["review-matches"];
+  if (
+    publish &&
+    (fixture || reviewMatches || values.output || values.roster !== "site/plumline-roster.json")
+  )
+    throw new Error("Publishing requires the live API and the MCGB roster.");
   const output =
     values.output ??
-    (reviewOnly ? ".cache/plumline/matches.json" : ".cache/plumline/candidate.json");
-  if (scheduled && (fixture || reviewOnly)) {
-    throw new Error("Scheduled Plumline refreshes require the live candidate workflow.");
-  }
-  const key = process.env.PLUMLINE_API_KEY;
-  if (scheduled && !key) {
-    throw new Error(
-      "Plumline check did not run. Set PLUMLINE_API_KEY in the scheduled environment.",
-    );
-  }
-  const baselineFile = "site/sanghas.json";
-  const [roster, baseline] = await Promise.all([jsonFile(rosterFile), jsonFile(baselineFile)]);
-  if (!fixture && !reviewOnly && !roster.entries?.some(({ plumlineId }) => plumlineId)) {
-    throw new Error("No approved Plumline IDs. Run with --review-matches to reconcile the roster.");
-  }
-  const destinations = [
-    rosterFile,
-    baselineFile,
-    previousFile,
-    fixture,
-    approvedFile,
-    "site/plumline-directory.json",
-    checkStateFile,
-  ].filter(Boolean);
-  if (destinations.some((filename) => path.resolve(filename) === path.resolve(output))) {
+    (reviewMatches ? ".cache/plumline/matches.json" : ".cache/plumline/candidate.json");
+  if (
+    [rosterFile, baselineFile, fixture, publishedFile, stateFile]
+      .filter(Boolean)
+      .some((file) => path.resolve(file) === path.resolve(output))
+  )
     throw new Error("Write candidates to a separate output file.");
-  }
 
-  // Renormalize on changes to our inputs even when Plumline's representation is unchanged.
-  const importer = await Promise.all(
-    importerFiles.map((file) => readFile(new URL(file, import.meta.url), "utf8")),
-  );
+  const [roster, baseline, importer] = await Promise.all([
+    jsonFile(rosterFile),
+    jsonFile(baselineFile),
+    Promise.all(
+      [
+        "./refresh-plumline.mjs",
+        "../lib/plumline.mjs",
+        "../lib/plumline-fetch.mjs",
+        "../site/config.mjs",
+      ].map((file) => readFile(new URL(file, import.meta.url), "utf8")),
+    ),
+  ]);
+  if (!fixture && !reviewMatches && !roster.entries?.some(({ plumlineId }) => plumlineId))
+    throw new Error("The MCGB roster needs at least one Plumline listing ID.");
   const inputRevision = digest([importer, roster, baseline]);
-  const previous = fixture ? null : await optionalJson(previousFile || output);
-  const earlierLive =
-    previous?.source?.kind === "live" &&
-    Array.isArray(reviewOnly ? previous.matches : previous.sanghas);
-  if (scheduled && previous && (!earlierLive || !Array.isArray(previous.review?.blocked))) {
-    throw new Error("The approved Plumline baseline must be a normalized live snapshot.");
-  }
-  const approvedRevision = scheduled && earlierLive ? directoryRevision(previous) : null;
-  const savedState = scheduled ? await optionalJson(checkStateFile, { cache: true }) : null;
-  const currentState =
-    savedState?.inputRevision === inputRevision && savedState.approvedRevision === approvedRevision
-      ? savedState
+  const published = publish ? await jsonFile(publishedFile) : null;
+  const cache = fixture ? null : await readCache(publish ? stateFile : output);
+  // A validator is usable only for the code and on-disk snapshot it produced.
+  const etag = publish
+    ? cache?.inputRevision === inputRevision && cache?.directoryRevision === digest(published)
+      ? cache.etag
+      : null
+    : cache?.source?.kind === "live" && cache.source.inputRevision === inputRevision
+      ? cache.source.etag
       : null;
-  const saveCheckState = (etag, candidateRevision) =>
-    writePrivateJson(checkStateFile, {
-      etag,
-      inputRevision,
-      approvedRevision,
-      candidateRevision,
-      checkedAt: new Date().toISOString(),
-    });
-  let etag =
-    earlierLive && previous.source.inputRevision === inputRevision
-      ? previous.source.etag
-      : undefined;
-  if (currentState) etag = currentState.etag;
-
-  async function clearPendingCandidate() {
-    if (metadataOnly) return;
-    const pending = await optionalJson(output, { cache: true });
-    if (pending?.source?.kind === "live" && Array.isArray(pending.sanghas))
-      await rm(output, { force: true });
-  }
-
-  let result = fixture
+  const result = fixture
     ? { payload: await jsonFile(fixture), etag: null }
-    : await fetchPlumlineDirectory({ key, etag });
+    : await fetchPlumlineDirectory({ key: process.env.PLUMLINE_API_KEY, etag });
+  const saveState = (directory) =>
+    writeJson(stateFile, {
+      etag: result.etag,
+      inputRevision,
+      directoryRevision: digest(directory),
+    });
 
   if (result.unchanged) {
-    const candidateRevision = currentState?.candidateRevision ?? null;
-    const pending =
-      candidateRevision && !metadataOnly ? await optionalJson(output, { cache: true }) : null;
-    if (
-      metadataOnly ||
-      !candidateRevision ||
-      (pending && directoryRevision(pending) === candidateRevision)
-    ) {
-      if (scheduled && !candidateRevision) await clearPendingCandidate();
-      if (scheduled) await saveCheckState(result.etag, candidateRevision);
-      console.log(
-        candidateRevision
-          ? "Plumline is unchanged (HTTP 304). The last candidate still needs review."
-          : "Plumline is unchanged (HTTP 304). No response body was downloaded.",
-      );
-      if (metadataOnly && candidateRevision)
-        console.log("Run the importer privately to retrieve the pending changes.");
-      return;
-    }
-    // Clean runners restore validator metadata only. Recreate a missing review artifact once.
-    console.log("Plumline is unchanged (HTTP 304). Fetching the missing review candidate.");
-    result = await fetchPlumlineDirectory({ key });
+    if (publish) await saveState(published);
+    console.log("Plumline is unchanged (HTTP 304).");
+    return;
   }
-
-  if (!fixture) {
-    console.log(
-      result.etag
-        ? "Plumline returned HTTP 200 with an ETag."
-        : "Plumline returned HTTP 200 without a usable ETag. The next check will fetch the full response.",
-    );
-  }
+  if (!fixture) console.log("Plumline returned HTTP 200" + (result.etag ? " with an ETag." : "."));
   const source = { kind: fixture ? "fixture" : "live", etag: result.etag, inputRevision };
-  if (reviewOnly) {
-    const matches = reviewPlumlineMatches(result.payload, roster, baseline);
-    await writePrivateJson(output, { matches, source });
-    console.log("Wrote the roster match candidates to a private review file.");
+  if (reviewMatches) {
+    await writeJson(output, {
+      matches: reviewPlumlineMatches(result.payload, roster, baseline),
+      source,
+    });
+    console.log("Wrote roster matches to a local file.");
     return;
   }
 
-  const candidate = normalizePlumlineSnapshot(result.payload, roster, baseline);
-  if (candidate.review.blocked.length) {
-    throw new Error(
-      "Selected Plumline listings are missing. Previous snapshot kept. Review: " +
-        candidate.review.blocked.join(", ") +
-        ".",
-    );
+  const { sanghas, review } = normalizePlumlineSnapshot(result.payload, roster, baseline);
+  if (!publish) {
+    await writeJson(output, { sanghas, review, source });
+    console.log("Wrote the normalized directory to a local file.");
+    return;
   }
-  const candidateRevision = directoryRevision(candidate);
-  const changed = approvedRevision !== candidateRevision;
-  if (scheduled && !changed) {
-    await clearPendingCandidate();
-    console.log("The selected public data is unchanged. No review file was generated.");
-  } else if (metadataOnly) {
-    console.log("The selected public data changed. Run the importer privately to review it.");
+
+  if (!review.matched.length)
+    throw new Error("None of the MCGB listings were present in Plumline.");
+  const directory = { sanghas };
+  if (digest(directory) !== digest(published)) {
+    await writeJson(publishedFile, directory);
+    console.log("Updated the public directory for " + sanghas.length + " sanghas.");
   } else {
-    await writePrivateJson(output, { ...candidate, source });
-    console.log("Wrote the normalized directory candidate for review.");
+    console.log("The public MCGB directory is unchanged.");
   }
-  // Persist validator and review metadata. The raw response stays in memory.
-  if (scheduled) await saveCheckState(result.etag, changed ? candidateRevision : null);
+  if (review.missing.length)
+    console.log(
+      review.missing.length + " MCGB listings were absent from the public Plumline feed.",
+    );
+  await saveState(directory);
 }
 
 try {
   await refresh();
 } catch (error) {
   const fsError = error.code && !error.code.startsWith("ERR_PARSE_ARGS");
-  console.error(fsError ? "Unable to access a local Plumline refresh file." : error.message);
+  console.error(fsError ? "Unable to access a local Plumline file." : error.message);
   process.exitCode = 1;
 }

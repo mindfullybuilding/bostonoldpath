@@ -22,23 +22,7 @@
       "localId": "wake-up-boston",
       "plumlineId": "fixture-wake-up-boston",
       "keepLocal": true,
-      "publicVenue": true,
-      "meetingOverrides": [
-        {
-          "id": "wake-wednesday",
-          "match": {
-            "rule": {
-              "freq": "monthly",
-              "interval": 1,
-              "dtstart": "2026-01-14T19:30",
-              "tzid": "America/New_York",
-              "byweekday": ["we"],
-              "bysetpos": [2, 4]
-            }
-          },
-          "excludeDates": ["2026-11-25"]
-        }
-      ]
+      "publicVenue": true
     },
     {
       "localId": "joyful-lotus-sangha",
@@ -84,21 +68,6 @@
       "plumlineId": "fixture-path-of-peace-sangha",
       "keepLocal": true,
       "publicVenue": true,
-      "meetingOverrides": [
-        {
-          "id": "path-online",
-          "match": {
-            "rule": {
-              "freq": "weekly",
-              "interval": 1,
-              "dtstart": "2026-01-05T19:00",
-              "tzid": "America/New_York",
-              "byweekday": ["mo"]
-            }
-          },
-          "excludeOrdinals": [2]
-        }
-      ],
       "plumlineSlug": "path-of-peace-sangha-franklin"
     },
     {

@@ -1,4 +1,4 @@
-name: Check Plumline directory
+name: Sync Plumline directory
 
 on:
   workflow_dispatch:
@@ -6,17 +6,17 @@ on:
     - cron: "17 10 * * *"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
-  group: plumline-directory-review
+  group: plumline-sync-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  review:
-    name: Check for a directory update
+  sync:
+    name: Refresh the public MCGB directory
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
         with:
@@ -24,34 +24,53 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc
-      - name: Restore the last successful check
+      - name: Restore the last successful validator
         uses: actions/cache/restore@v4
         with:
-          path: .cache/plumline/check-state.json
-          key: plumline-etag-v2-${{ github.ref }}-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: plumline-etag-v2-${{ github.ref }}-
-      - name: Validate normalized changes
+          path: .cache/plumline/sync-state.json
+          key: plumline-sync-${{ github.ref }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: plumline-sync-${{ github.ref }}-
+      - name: Sync the selected public listings
+        id: refresh
         env:
           PLUMLINE_API_KEY: ${{ secrets.PLUMLINE_API_KEY }}
-          PRIVATE_REPOSITORY: ${{ github.event.repository.private }}
         run: |
           set -o pipefail
-          args=(--scheduled)
-          if [[ "$PRIVATE_REPOSITORY" != "true" ]]; then
-            args+=(--metadata-only)
+          node scripts/refresh-plumline.mjs --publish | tee -a "$GITHUB_STEP_SUMMARY"
+          if git diff --quiet -- site/plumline-directory.json; then
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+          else
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
           fi
-          node scripts/refresh-plumline.mjs "${args[@]}" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Save the candidate for directory owner review
-        if: ${{ github.event.repository.private && hashFiles('.cache/plumline/candidate.json') != '' }}
-        uses: actions/upload-artifact@v4
+      - name: Validate the changed directory
+        if: steps.refresh.outputs.changed == 'true'
+        run: |
+          npm ci
+          npm test
+          VERCEL_ENV=production npm run build
+      - name: Publish to main for Vercel
+        if: github.ref == 'refs/heads/main' && steps.refresh.outputs.changed == 'true'
+        uses: actions/github-script@v8
         with:
-          name: plumline-directory-candidate
-          path: .cache/plumline/candidate.json
-          include-hidden-files: true
-          retention-days: 7
-      - name: Save the last successful check
-        if: ${{ success() && hashFiles('.cache/plumline/check-state.json') != '' }}
+          script: |
+            const file = "site/plumline-directory.json";
+            const { readFile } = require("node:fs/promises");
+            const contents = await readFile(file, "base64");
+            const { createCommitOnBranch } = await github.graphql(`
+              mutation PublishDirectory($input: CreateCommitOnBranchInput!) {
+                createCommitOnBranch(input: $input) { commit { oid url } }
+              }
+            `, {
+              input: {
+                branch: { repositoryNameWithOwner: context.repo.owner + "/" + context.repo.repo, branchName: "main" },
+                expectedHeadOid: context.sha,
+                message: { headline: "Sync the Plumline sangha directory" },
+                fileChanges: { additions: [{ path: file, contents }] }
+              }
+            });
+            await core.summary.addLink("Published directory update", createCommitOnBranch.commit.url).write();
+      - name: Save the validator after a successful sync
         uses: actions/cache/save@v4
         with:
-          path: .cache/plumline/check-state.json
-          key: plumline-etag-v2-${{ github.ref }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: .cache/plumline/sync-state.json
+          key: plumline-sync-${{ github.ref }}-${{ github.run_id }}-${{ github.run_attempt }}

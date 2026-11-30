@@ -1,7 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import Mustache from "mustache";
-import { applyPlumlineScheduleReview } from "../lib/plumline-schedule-review.mjs";
 import { normalizePlumlineSnapshot } from "../lib/plumline.mjs";
 import { config } from "../site/config.mjs";
 import { esc, link } from "../site/html.mjs";
@@ -61,11 +60,13 @@ if (fixturePreview) {
   if (!snapshotFile) {
     const { entries } = await readJson("site/plumline-roster.json");
     const published = new Set(sanghas.map(({ id }) => id));
-    if (entries.length !== published.size || entries.some(({ localId }) => !published.has(localId)))
+    if (
+      !published.size ||
+      [...published].some((id) => !entries.some(({ localId }) => localId === id))
+    )
       throw new Error("The published Plumline directory does not match the approved roster.");
   }
 }
-sanghas = applyPlumlineScheduleReview(sanghas);
 
 const plumlinePreview = fixturePreview
   ? "Plumline preview with sample data."
