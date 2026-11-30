@@ -57,11 +57,26 @@ function organizerLink(value) {
   return "";
 }
 
+const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
+
+function displayLanguage(code) {
+  if (!code) return "";
+  try {
+    return languageNames.of(code);
+  } catch {
+    return code;
+  }
+}
+
 function sanghaCardView(sangha, useDirectoryMap) {
   const { access, modality } = sangha;
   const registerUrl = organizerLink(sangha.registerUrl);
   const organizerLabel =
-    sangha.contactKind === "plumline" ? "Message via Plumline" : "Contact Organizer";
+    {
+      plumline: "Message via Plumline",
+      profile: "View Plumline listing",
+      group: "Visit sangha website",
+    }[sangha.contactKind] || "Contact Organizer";
   const address = useDirectoryMap && sangha.publicVenue !== true ? "" : sangha.address;
   const coordinates = isPublicVenue(sangha) && venueCoordinates(sangha);
   const directionsDestination = address || (coordinates && `${coordinates.lat},${coordinates.lng}`);
@@ -73,25 +88,19 @@ function sanghaCardView(sangha, useDirectoryMap) {
   const sessions = (sangha.meetings || []).map((meeting) => ({
     text: meeting.summary || [meeting.dayLabel, meeting.timeLabel].filter(Boolean).join(", "),
     format: meetingFormats[meeting.format],
-    listedUntil: meeting.listedUntil,
+    description: meeting.description,
+    language: displayLanguage(meeting.language),
   }));
   const publishedSchedule = sangha.meetingDescription?.trim();
+  const primarySchedule =
+    sangha.meetingScheduleMode === "text" || (!sangha.day && !sangha.time) ? publishedSchedule : "";
   const scheduleTexts = sessions.map(({ text }) => text.replace(/\s+/g, " "));
-  const publishedFormats = [
-    ...new Set(
-      sessions
-        .filter(({ listedUntil }) => !listedUntil)
-        .map(({ format }) => format)
-        .filter(Boolean),
-    ),
-  ];
+  const publishedFormats = [...new Set(sessions.map(({ format }) => format).filter(Boolean))];
   const hasDuplicateSchedule = [scheduleTexts.join(" "), ...scheduleTexts].includes(
     publishedSchedule?.replace(/\s+/g, " "),
   );
   const dayOrder = sangha.meetings?.length
-    ? firstMeetingDay(
-        sangha.meetings.filter(({ listedUntil }) => !listedUntil).flatMap(({ days }) => days || []),
-      )
+    ? firstMeetingDay(sangha.meetings.flatMap(({ days }) => days || []))
     : firstMeetingDay(sangha.days || []);
   const encodedEmail =
     !usesContactFallback && registerUrl.startsWith("mailto:") && registerUrl.slice(7);
@@ -106,12 +115,17 @@ function sanghaCardView(sangha, useDirectoryMap) {
 
   return {
     ...sangha,
-    address,
+    address: address === sangha.location ? "" : address,
     sortDay: dayOrder,
-    meetingFormat: publishedFormats.join(" / ") || meetingFormats[modality] || "Ask organizer",
-    scheduleDetails: sessions.filter(({ text }) => text),
-    additionalSchedule: hasDuplicateSchedule ? "" : publishedSchedule,
+    meetingFormat: publishedFormats.join(" / ") || meetingFormats[modality],
+    scheduleDetails: sessions.filter(({ text, description }) => text || description),
+    primarySchedule,
+    additionalSchedule: primarySchedule || hasDuplicateSchedule ? "" : publishedSchedule,
     affinityList: sangha.affinities?.join(", "),
+    languageList: [...new Set((sangha.languages || []).map(displayLanguage).filter(Boolean))].join(
+      ", ",
+    ),
+    websiteUrl: sangha.website === registerUrl ? "" : organizerLink(sangha.website),
     accessDetails: showAccessDetails ? access : "",
     directionsUrl:
       canShowDirections && directionsDestination
@@ -119,7 +133,6 @@ function sanghaCardView(sangha, useDirectoryMap) {
         : "",
     contactUrl: usesContactFallback ? `mailto:${config.contactEmail}` : registerUrl,
     contactLabel: usesContactFallback ? "Ask MCGB for Organizer Contact" : organizerLabel,
-    scheduleSourceUrl: useDirectoryMap ? organizerLink(sangha.scheduleSourceUrl) : "",
     organizerEmail,
   };
 }
@@ -131,8 +144,7 @@ export function directoryView(sanghas, cardTemplate, { useDirectoryMap = false }
     for (const sangha of sorted) {
       const coordinates = isPublicVenue(sangha) && venueCoordinates(sangha);
       if (!coordinates) continue;
-      const recurringMeetings = sangha.meetings?.filter(({ listedUntil }) => !listedUntil);
-      const meeting = recurringMeetings?.length === 1 ? recurringMeetings[0] : null;
+      const meeting = sangha.meetings?.length === 1 ? sangha.meetings[0] : null;
       mapVenues.push({
         id: sangha.id,
         name: sangha.name,

@@ -241,7 +241,7 @@ try {
   await expect(
     noScript
       .locator("#wake-up-boston")
-      .getByRole("link", { name: /^(Contact Organizer|Message via Plumline)$/ }),
+      .getByRole("link", { name: /^(View Plumline listing|Message via Plumline)$/ }),
   ).toBeVisible();
   await noScript.locator(".sangha-map-list summary").click();
   await noScript.locator(`.sangha-map-list a[href="${target}"]`).click();
@@ -251,7 +251,7 @@ try {
   await page.clock.setFixedTime(new Date("2026-11-25T17:00:00Z"));
   await page.goto(base);
   await expect(page.locator(".today-status")).toContainText("Wednesday, Nov 25");
-  await expect(wakeUpRow).toHaveCount(0);
+  await expect(wakeUpRow).toBeVisible();
   await page.clock.setFixedTime(new Date("2026-12-09T17:00:00Z"));
   await page.goto(base);
   await expect(wakeUpRow).toBeVisible();

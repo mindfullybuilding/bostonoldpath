@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { copyFile, mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -41,7 +41,12 @@ test("ignored legacy rows and unapproved venue fields stay out of the snapshot",
   assert.deepEqual(dandelions.meetings, []);
   assert.deepEqual(dandelions.days, []);
   assert.equal(dandelions.location, "Newton");
-  assert.match(dandelions.meetingDescription, /contact the organizer/i);
+  const textMode = payload.sanghas.find(
+    ({ id }) => id === "fixture-dandelions-of-the-heart-sangha",
+  );
+  assert.equal(dandelions.meetingDescription, textMode.meetingDescription);
+  assert.equal(dandelions.day, "");
+  assert.equal(dandelions.time, "");
   assert.equal(dandelions.publicVenue, false);
   for (const id of [
     "dandelions-of-the-heart-sangha",
@@ -57,7 +62,7 @@ test("ignored legacy rows and unapproved venue fields stay out of the snapshot",
   assert.doesNotMatch(JSON.stringify(result.sanghas), /withheld fixture address/i);
 });
 
-test("scheduled meetings retain recurrence, availability, and a targeted local exception", () => {
+test("public structured meetings retain upstream recurrence and availability", () => {
   const { sanghas } = normalizePlumlineSnapshot(payload, roster, baseline);
   const joyful = sanghas.find(({ id }) => id === "joyful-lotus-sangha");
   assert.deepEqual(
@@ -65,16 +70,15 @@ test("scheduled meetings retain recurrence, availability, and a targeted local e
     [["wednesday"], ["sunday"]],
   );
   const wake = sanghas.find(({ id }) => id === "wake-up-boston");
-  assert.deepEqual(wake.meetings[0].excludeDates, ["2026-11-25"]);
-  assert.equal(wake.meetings[0].id, "wake-wednesday");
-  assert.equal(wake.meetings[1].excludeDates, undefined);
+  assert.deepEqual(wake.meetings[0].rule.bysetpos, [2, 4]);
+  assert.equal(wake.meetings[0].excludeDates, undefined);
+  assert.deepEqual(wake.meetings[1].days, ["sunday"]);
   const pathOfPeace = sanghas.find(({ id }) => id === "path-of-peace-sangha");
   assert.equal(pathOfPeace.modality, "hybrid");
   assert.deepEqual(
     pathOfPeace.meetings.map(({ format }) => format),
     ["virtual", "in-person"],
   );
-  assert.deepEqual(pathOfPeace.meetings[0].excludeOrdinals, [2]);
   assert.equal(
     pathOfPeace.registerUrl,
     "https://plumline.org/sanghas/path-of-peace-sangha-franklin#intro",
@@ -92,15 +96,16 @@ test("only a documented introduction capability and listing produce a Plumline m
   assert.equal(joyful().contactKind, "plumline");
   assert.equal(joyful().registerUrl, "https://plumline.org/sanghas/joyful-lotus-sangha#intro");
 
-  const editorialLink = baseline.find(({ id }) => id === "joyful-lotus-sangha").registerUrl;
   row.url = null;
-  assert.equal(joyful().registerUrl, editorialLink);
+  assert.equal(joyful().registerUrl, row.website);
   row.url = "https://plumline.org/sanghas/joyful-lotus-sangha";
   row.canReceiveIntro = false;
-  assert.equal(joyful().registerUrl, editorialLink);
+  assert.equal(joyful().registerUrl, row.website);
+  row.website = null;
+  assert.equal(joyful().registerUrl, row.url);
 });
 
-test("missing and ambiguous inputs are held for review", () => {
+test("missing listings are reported and duplicate meetings are deduplicated", () => {
   const missing = structuredClone(payload);
   missing.sanghas = missing.sanghas.filter(({ id }) => id !== "fixture-wake-up-boston");
   missing.count = missing.sanghas.length;
@@ -118,7 +123,10 @@ test("missing and ambiguous inputs are held for review", () => {
   const ambiguous = structuredClone(payload);
   const selected = ambiguous.sanghas.find(({ id }) => id === "fixture-wake-up-boston");
   selected.meetings.push(selected.meetings[0]);
-  assert.throws(() => normalizePlumlineSnapshot(ambiguous, roster, baseline), /unique match/);
+  const wake = normalizePlumlineSnapshot(ambiguous, roster, baseline).sanghas.find(
+    ({ id }) => id === "wake-up-boston",
+  );
+  assert.equal(wake.meetings.length, 2);
 });
 
 test("invalid v1 responses, recurrence fields, and escaping contact URLs are rejected or sanitized", () => {
@@ -258,7 +266,7 @@ test("the CLI builds a private candidate from fixtures without a key", async (t)
   assert.equal((await stat(output)).mode & 0o777, 0o600);
 });
 
-test("the CLI remembers the latest ETag across review and scheduled checks", async (t) => {
+test("the CLI syncs changed listings and reuses ETags for the published snapshot", async (t) => {
   const directory = await mkdtemp(path.join(tmpdir(), "mcgb-plumline-etag-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const inDirectory = (...parts) => path.join(directory, ...parts);
@@ -306,116 +314,62 @@ globalThis.fetch = async (url, { headers }) => {
   assert.match((await run(["--review-matches"], reuse)).stdout, /HTTP 304/);
   assert.equal(await readFile(matches, "utf8"), originalMatches);
 
-  await run([], original);
-  const candidate = inDirectory(".cache", "plumline", "candidate.json");
-  const approved = inDirectory("site", "plumline-approved.json");
-  await copyFile(candidate, approved);
-  await rm(candidate);
-  const scheduled = ["--scheduled"];
-  const originalApproved = await readFile(approved, "utf8");
-  await assert.rejects(run(scheduled, [], ""), /Plumline check did not run/);
-  await writeFile(inDirectory("site", "plumline-roster.json"), JSON.stringify({ entries: [] }));
-  await assert.rejects(run(scheduled, []), /No approved Plumline IDs/);
-  await writeFile(inDirectory("site", "plumline-roster.json"), JSON.stringify(roster));
-  const globalChange = structuredClone(payload);
-  globalChange.sanghas.push({ id: "unrelated-global-record" });
-  globalChange.count++;
-  const outsideRoster = await run(scheduled, {
-    status: 200,
-    expected: '"original"',
-    etag: '"global-change"',
-    payload: globalChange,
-  });
-  assert.match(outsideRoster.stdout, /selected public data is unchanged/);
-  const state = inDirectory(".cache", "plumline", "check-state.json");
-  assert.deepEqual(Object.keys(await load(state)).sort(), [
-    "approvedRevision",
-    "candidateRevision",
-    "checkedAt",
-    "etag",
-    "inputRevision",
-  ]);
-  assert.equal((await load(state)).candidateRevision, null);
-  assert.ok(Number.isFinite(Date.parse((await load(state)).checkedAt)));
-  await assert.rejects(stat(candidate), { code: "ENOENT" });
-  const unchanged = await run(scheduled, {
-    status: 304,
-    expected: '"global-change"',
-    etag: 'W/"global-change"',
-  });
-  assert.match(unchanged.stdout, /HTTP 304/);
-  assert.equal((await load(state)).etag, 'W/"global-change"');
+  const published = inDirectory("site", "plumline-directory.json");
+  const state = inDirectory(".cache", "plumline", "sync-state.json");
+  await writeFile(published, JSON.stringify({ sanghas: baseline }));
+  const sync = ["--publish"];
+  await assert.rejects(run(sync, [], ""), /Set a valid PLUMLINE_API_KEY/);
+  await assert.rejects(run([...sync, "--fixture", fixtureFile], []), /requires the live API/);
+  await run(sync, original);
+  const first = await readFile(published, "utf8");
+  assert.equal((await load(published)).sanghas.length, 13);
+  assert.deepEqual(Object.keys(await load(published)), ["sanghas"]);
+  await run(sync, reuse);
+  assert.equal(await readFile(published, "utf8"), first);
+  assert.equal((await load(state)).etag, '"original"');
 
-  const movedPin = structuredClone(globalChange);
-  movedPin.sanghas.find(({ id }) => id === "fixture-joyful-lotus-sangha").latitude = 42.3644;
-  await run(scheduled, {
-    status: 200,
-    expected: 'W/"global-change"',
-    etag: '"map-change"',
-    payload: movedPin,
-  });
-  const changedVenue = (await load(candidate)).sanghas.find(
-    ({ id }) => id === "joyful-lotus-sangha",
+  const changed = structuredClone(payload);
+  const wake = changed.sanghas.find(({ id }) => id === "fixture-wake-up-boston");
+  wake.meetings[0].recurrenceRule.bysetpos = [1, 3];
+  const originalId = wake.id;
+  const revised = { status: 200, expected: '"original"', etag: '"changed"', payload: changed };
+  await run(sync, revised);
+  const second = await readFile(published, "utf8");
+  const listings = (await load(published)).sanghas;
+  assert.deepEqual(
+    listings.find(({ id }) => id === "wake-up-boston").meetings[0].rule.bysetpos,
+    [1, 3],
   );
-  assert.equal(changedVenue.latLng[0], 42.3644);
-  const pendingRevision = (await load(state)).candidateRevision;
-  assert.match(pendingRevision, /^[0-9a-f]{64}$/);
-  const expected304 = { status: 304, expected: '"map-change"', etag: '"map-change"' };
-  const unchangedPin = await run(scheduled, expected304);
-  assert.match(unchangedPin.stdout, /last candidate still needs review/);
+  const notModified = { status: 304, expected: '"changed"', etag: '"changed"' };
+  assert.match((await run(sync, notModified)).stdout, /HTTP 304/);
+  assert.equal(await readFile(published, "utf8"), second);
 
-  // Simulate a clean Actions runner with only the metadata cache restored.
-  await rm(candidate);
-  const restored = await run(scheduled, [
-    expected304,
-    { status: 200, expected: null, etag: '"map-change"', payload: movedPin },
-  ]);
-  assert.match(restored.stdout, /Fetching the missing review candidate/);
-  assert.equal((await load(state)).candidateRevision, pendingRevision);
-  assert.ok((await load(candidate)).sanghas.some(({ latLng }) => latLng?.[0] === 42.3644));
-  assert.equal(await readFile(approved, "utf8"), originalApproved);
+  // A reverted output must be rebuilt even if the saved ETag is current upstream.
+  await writeFile(published, first);
+  await run(sync, { ...revised, expected: null });
+  assert.equal(await readFile(published, "utf8"), second);
 
-  const reverted = await run(scheduled, {
-    ...original,
-    expected: '"map-change"',
-  });
-  assert.match(reverted.stdout, /selected public data is unchanged/);
-  await assert.rejects(stat(candidate), { code: "ENOENT" });
-  assert.equal((await load(state)).candidateRevision, null);
-  assert.equal(await readFile(approved, "utf8"), originalApproved);
+  const unrelated = structuredClone(changed);
+  unrelated.sanghas.push({ id: "unrelated-global-record" });
+  unrelated.count++;
+  const globallyChanged = {
+    status: 200,
+    expected: '"changed"',
+    etag: '"global"',
+    payload: unrelated,
+  };
+  assert.match((await run(sync, globallyChanged)).stdout, /MCGB directory is unchanged/);
+  assert.equal(await readFile(published, "utf8"), second);
+  await assert.rejects(run(sync, { status: 503, expected: '"global"' }), /HTTP 503/);
+  assert.equal(await readFile(published, "utf8"), second);
+  assert.equal((await load(state)).etag, '"global"');
 
-  const publicRun = [...scheduled, "--metadata-only"];
-  const publicChange = await run(publicRun, {
-    ...original,
-    expected: '"original"',
-    etag: '"map-change"',
-    payload: movedPin,
-  });
-  assert.match(publicChange.stdout, /Run the importer privately/);
-  await assert.rejects(stat(candidate), { code: "ENOENT" });
-  const publicUnchanged = await run(publicRun, expected304);
-  assert.match(publicUnchanged.stdout, /last candidate still needs review/);
-  assert.doesNotMatch(publicUnchanged.stdout, /Fetching the missing review candidate/);
-  assert.equal((await load(state)).candidateRevision, pendingRevision);
-
-  const changedRoster = structuredClone(roster);
-  changedRoster.entries.find(({ localId }) => localId === "path-of-peace-sangha").location =
-    "Franklin, MA";
-  await writeFile(inDirectory("site", "plumline-roster.json"), JSON.stringify(changedRoster));
-  await run(scheduled, { ...original, etag: '"global-change"' });
-  assert.match((await load(state)).candidateRevision, /^[0-9a-f]{64}$/);
-  const pending = await run(scheduled, {
-    status: 304,
-    expected: '"global-change"',
-    etag: '"global-change"',
-  });
-  assert.match(pending.stdout, /last candidate still needs review/);
-
-  // An unapproved candidate cannot become the comparison baseline on a later check.
-  await rm(approved);
-  await run(scheduled, { ...original, etag: null });
-  assert.equal((await load(state)).approvedRevision, null);
-  assert.equal((await load(state)).etag, null);
-  assert.match((await load(state)).candidateRevision, /^[0-9a-f]{64}$/);
-  await assert.rejects(stat(approved), { code: "ENOENT" });
+  unrelated.sanghas = unrelated.sanghas.filter(({ id }) => id !== originalId);
+  unrelated.count--;
+  await run(sync, { ...globallyChanged, expected: '"global"' });
+  assert.equal(
+    (await load(published)).sanghas.some(({ id }) => id === "wake-up-boston"),
+    false,
+  );
+  assert.equal((await load(published)).sanghas.length, 12);
 });

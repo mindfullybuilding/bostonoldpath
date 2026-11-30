@@ -237,7 +237,7 @@ test("yearly leap-day and last-weekday rules never invent nonexistent calendar d
   assert.equal(onBostonDay(lastMonday, "2026-08-31").length, 1);
 });
 
-test("the fixture preview snapshot carries schedule exceptions and meeting details to the homepage", async () => {
+test("the fixture snapshot carries Plumline’s structured meetings to the homepage", async () => {
   const readFixture = async (file) =>
     JSON.parse(await fs.readFile(new URL(`../site/fixtures/${file}`, import.meta.url), "utf8"));
   const [payload, roster] = await Promise.all([
@@ -247,11 +247,11 @@ test("the fixture preview snapshot carries schedule exceptions and meeting detai
   const snapshot = normalizePlumlineSnapshot(payload, roster, groups);
   const onDay = (id, date) =>
     dailySanghas(snapshot.sanghas, `${date}T17:00:00Z`).scheduled.find((group) => group.id === id);
-  assert.equal(onDay("wake-up-boston", "2026-11-25"), undefined);
+  assert.equal(onDay("wake-up-boston", "2026-11-25").time, "7:30–9:00 PM");
   assert.equal(onDay("wake-up-boston", "2026-12-09").time, "7:30–9:00 PM");
   assert.equal(onDay("joyful-lotus-sangha", "2026-11-04").time, "5:00–6:30 PM");
   assert.equal(onDay("joyful-lotus-sangha", "2026-11-15").time, "2:00–3:30 PM");
-  assert.equal(onDay("path-of-peace-sangha", "2026-11-09").modality, "in-person");
+  assert.equal(onDay("path-of-peace-sangha", "2026-11-09").modality, "virtual");
   assert.equal(onDay("path-of-peace-sangha", "2026-11-16").location, "Online");
   assert.equal(onDay("dandelions-of-the-heart-sangha", "2026-11-16"), undefined);
 });
