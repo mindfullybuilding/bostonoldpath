@@ -1,69 +1,72 @@
 <article
-  class="group-card"
+  class="group-card{{#usesContactFallback}} group-card-contact-fallback{{/usesContactFallback}}"
   id="{{id}}"
   data-group="{{id}}"
   data-sort-day="{{sortDay}}"
   tabindex="-1"
 >
   <h2>{{name}}</h2>
+  {{#hasOverview}}
   <dl class="group-metadata">
-    {{#day}}
-    <dt>Day</dt>
-    <dd>{{day}}</dd>
-    {{/day}} {{#time}}
-    <dt>Time</dt>
-    <dd>{{time}}</dd>
-    {{/time}} {{#primarySchedule}}
-    <dt>Schedule</dt>
-    <dd>{{primarySchedule}}</dd>
-    {{/primarySchedule}} {{#location}}
-    <dt>Location</dt>
-    <dd>{{location}}</dd>
-    {{/location}}
+    {{#hasLocation}}
+    <dt>Where</dt>
+    <dd>
+      {{location}} {{#directionsUrl}}
+      <a class="text-link group-directions" href="{{directionsUrl}}">Get Directions</a>
+      {{/directionsUrl}}
+    </dd>
+    {{/hasLocation}} {{#hasSchedule}}
+    <dt>When</dt>
+    <dd>
+      {{#fallbackSchedule}}{{fallbackSchedule}}{{/fallbackSchedule}} {{#sessions}}
+      <div class="sangha-meeting">
+        {{#format}}<strong>{{format}}</strong>{{/format}}
+        <span>{{when}}{{#language}} · {{language}}{{/language}}</span>
+      </div>
+      {{/sessions}}
+    </dd>
+    {{/hasSchedule}} {{#meetingFormat}}
+    <dt>Format</dt>
+    <dd>{{meetingFormat}}</dd>
+    {{/meetingFormat}}
   </dl>
-  <details>
-    <summary class="button">More Details</summary>
-    {{#description}}
-    <p>{{description}}</p>
-    {{/description}}
-    <dl class="metadata">
-      {{#meetingFormat}}
-      <dt>Format</dt>
-      <dd>{{meetingFormat}}</dd>
-      {{/meetingFormat}} {{#additionalSchedule}}
-      <dt>Schedule</dt>
-      <dd>{{additionalSchedule}}</dd>
-      {{/additionalSchedule}} {{#languageList}}
-      <dt>Languages</dt>
-      <dd>{{languageList}}</dd>
-      {{/languageList}} {{#supportedBy}}
-      <dt>Supported by</dt>
-      <dd>{{supportedBy}}</dd>
-      {{/supportedBy}} {{#affinityList}}
-      <dt>Affinities</dt>
-      <dd>{{affinityList}}</dd>
-      {{/affinityList}} {{#address}}
-      <dt>Location</dt>
-      <dd>{{address}}</dd>
-      {{/address}} {{#accessDetails}}
-      <dt>Joining &amp; Access</dt>
-      <dd>{{accessDetails}}</dd>
-      {{/accessDetails}}
-    </dl>
-    {{#scheduleDetails}} {{#text}}
-    <p class="sangha-meeting">
-      {{text}}{{#format}} <span>· {{format}}</span>{{/format}}{{#language}}
-      <span>· {{language}}</span>{{/language}}
-    </p>
-    {{/text}} {{#description}}
-    <p>{{description}}</p>
-    {{/description}} {{/scheduleDetails}} {{#directionsUrl}}
-    <a class="text-link" href="{{directionsUrl}}">Get Directions</a>
-    {{/directionsUrl}} {{#websiteUrl}}
-    <p><a class="text-link" href="{{websiteUrl}}">Sangha website</a></p>
-    {{/websiteUrl}} {{#organizerEmail}}
-    <p class="email-address small">{{organizerEmail}}</p>
-    {{/organizerEmail}}
+  {{/hasOverview}} {{#hasDetails}}
+  <details class="group-details">
+    <summary class="button">
+      <span class="group-details-closed">More Details</span>
+      <span class="group-details-open">Hide Details</span>
+    </summary>
+    <div class="group-details-content">
+      {{#description}}
+      <h3>About</h3>
+      <p>{{description}}</p>
+      {{/description}} {{#hasScheduleNotes}}
+      <h3>Schedule Notes</h3>
+      {{#scheduleNotes}}
+      <p>{{.}}</p>
+      {{/scheduleNotes}} {{/hasScheduleNotes}} {{#accessDetails}}
+      <h3>Joining &amp; Access</h3>
+      <p>{{accessDetails}}</p>
+      {{/accessDetails}} {{#hasDetailsMetadata}}
+      <dl class="group-details-metadata">
+        {{#languageList}}
+        <dt>Languages</dt>
+        <dd>{{languageList}}</dd>
+        {{/languageList}} {{#supportedBy}}
+        <dt>Supported by</dt>
+        <dd>{{supportedBy}}</dd>
+        {{/supportedBy}} {{#affinityList}}
+        <dt>Affinities</dt>
+        <dd>{{affinityList}}</dd>
+        {{/affinityList}}
+      </dl>
+      {{/hasDetailsMetadata}} {{#websiteUrl}}
+      <p><a class="text-link" href="{{websiteUrl}}">Sangha website</a></p>
+      {{/websiteUrl}} {{#organizerEmail}}
+      <p class="email-address">{{organizerEmail}}</p>
+      {{/organizerEmail}}
+    </div>
   </details>
+  {{/hasDetails}}
   <a class="button primary organizer-contact" href="{{contactUrl}}">{{contactLabel}}</a>
 </article>

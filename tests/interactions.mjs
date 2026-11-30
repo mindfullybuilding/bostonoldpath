@@ -69,7 +69,7 @@ for (const [name, engine] of [
   await p.locator("#group-search").fill("Newton");
   const dandelions = p.locator("#dandelions-of-the-heart-sangha");
   await expect(dandelions).toBeVisible();
-  await expect(dandelions.locator(".group-metadata dd").last()).toContainText("Newton");
+  await expect(dandelions.locator(".group-metadata dd").first()).toContainText("Newton");
   await expect(dandelions.locator(".group-metadata")).toContainText("6:30");
   await expect(p.locator("main")).not.toContainText(/see meeting details|ask organizer/i);
   await p.locator("#group-search").fill("impossible-search-qzx");
@@ -77,9 +77,48 @@ for (const [name, engine] of [
   await p.locator("[data-clear-filters]").click();
   await expect(p.locator("[data-group]:visible")).toHaveCount(13);
   await expect(p.locator("#mindful-lunch")).toHaveCount(0);
+  const songbird = p.locator("#peaceful-songbird-sangha");
+  const details = songbird.locator(".group-details");
+  const disclosure = details.locator("summary");
+  const message = songbird.getByRole("link", { name: "Message via Plumline" });
+  await expect(songbird.locator(".sangha-meeting")).toHaveText([
+    "In person Third Saturday of the month, 9:30 AM–11:30 AM",
+    "Online Saturday, 9:30 AM–11:00 AM · weekly",
+  ]);
+  await expect(details.getByRole("heading", { name: "About" })).toBeHidden();
+  for (const width of [320, 390, 1440]) {
+    await p.setViewportSize({ width, height: 900 });
+    await disclosure.press("Enter");
+    await expect(disclosure).toHaveText("Hide Details", { useInnerText: true });
+    await expect(disclosure).toBeFocused();
+    await expect(details.getByRole("heading", { name: "About" })).toBeVisible();
+    await expect(details).not.toContainText(/America\/New_York|9:30 AM/);
+    const support = details.getByText("Supported by", { exact: true });
+    expect(
+      await support.evaluate((label) => {
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        return range.getClientRects().length;
+      }),
+    ).toBe(1);
+    const left = await disclosure.boundingBox();
+    const right = await message.boundingBox();
+    expect(left.height).toBeGreaterThanOrEqual(48);
+    expect(right.height).toBeGreaterThanOrEqual(48);
+    expect(left.x + left.width).toBeLessThan(right.x);
+    expect(Math.abs(left.y - right.y)).toBeLessThan(1);
+    expect(await disclosure.evaluate((el) => getComputedStyle(el).borderBottomLeftRadius)).toBe(
+      "14px",
+    );
+    expect(await songbird.evaluate((card) => card.scrollWidth)).toBeLessThanOrEqual(
+      Math.ceil((await songbird.boundingBox()).width),
+    );
+    await disclosure.press("Enter");
+    await expect(details.getByRole("heading", { name: "About" })).toBeHidden();
+  }
   const textSchedule = p.locator("#path-of-peace-sangha .group-metadata");
   await expect(textSchedule).toBeVisible();
-  await expect(textSchedule).toContainText("Schedule");
+  await expect(textSchedule).toContainText("When");
   await expect(textSchedule).toContainText(/Monday/i);
   await p.locator(".filters summary").first().click();
   await p.getByLabel("Online", { exact: true }).check();

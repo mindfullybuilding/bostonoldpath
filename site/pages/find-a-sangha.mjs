@@ -61,6 +61,7 @@ const languageNames = new Intl.DisplayNames(["en"], { type: "language" });
 
 function displayLanguage(code) {
   if (!code) return "";
+  if (!/^[a-z]{2,3}(?:-[a-z0-9]+)*$/i.test(code)) return code;
   try {
     return languageNames.of(code);
   } catch {
@@ -81,24 +82,79 @@ function sanghaCardView(sangha, useDirectoryMap) {
   const coordinates = isPublicVenue(sangha) && venueCoordinates(sangha);
   const directionsDestination = address || (coordinates && `${coordinates.lat},${coordinates.lng}`);
   const canShowDirections = useDirectoryMap ? isPublicVenue(sangha) : modality !== "virtual";
+  const directionsUrl =
+    canShowDirections && directionsDestination
+      ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(directionsDestination)}`
+      : "";
   const usesContactFallback =
     sangha.contactKind === "mcgb" || !registerUrl || /email[12]@gmail/.test(registerUrl);
   const showAccessDetails =
-    access && access.trim().toLowerCase() !== (address || "").trim().toLowerCase();
-  const sessions = (sangha.meetings || []).map((meeting) => ({
-    text: meeting.summary || [meeting.dayLabel, meeting.timeLabel].filter(Boolean).join(", "),
-    format: meetingFormats[meeting.format],
-    description: meeting.description,
-    language: displayLanguage(meeting.language),
-  }));
-  const publishedSchedule = sangha.meetingDescription?.trim();
-  const primarySchedule =
-    sangha.meetingScheduleMode === "text" || (!sangha.day && !sangha.time) ? publishedSchedule : "";
-  const scheduleTexts = sessions.map(({ text }) => text.replace(/\s+/g, " "));
-  const publishedFormats = [...new Set(sessions.map(({ format }) => format).filter(Boolean))];
-  const hasDuplicateSchedule = [scheduleTexts.join(" "), ...scheduleTexts].includes(
-    publishedSchedule?.replace(/\s+/g, " "),
+    access &&
+    access.trim().toLowerCase() !== (address || sangha.location || "").trim().toLowerCase();
+  const groupLanguages = [
+    ...new Set((sangha.languages || []).map(displayLanguage).filter(Boolean)),
+  ];
+  const publishedSchedule = sangha.meetingDescription?.trim() || "";
+  const meetings = sangha.meetingScheduleMode === "text" ? [] : sangha.meetings || [];
+  const sessions = meetings
+    .map((meeting) => {
+      const { dayLabel, timeLabel, rule, summary } = meeting;
+      const readableSchedule = [dayLabel, timeLabel].filter(Boolean).join(", ");
+      const when = dayLabel && timeLabel ? readableSchedule : summary || readableSchedule;
+      const weekly =
+        when === readableSchedule && when && rule?.freq === "weekly" && rule.interval === 1;
+      const language = displayLanguage(meeting.language);
+      return {
+        when: weekly ? when + " · weekly" : when,
+        format: meetingFormats[meeting.format],
+        language: groupLanguages.length === 1 && groupLanguages[0] === language ? "" : language,
+      };
+    })
+    .filter(({ when }) => when);
+  const firstFormat = sessions[0]?.format;
+  const hasMixedFormats = sessions.some(({ format }) => format !== firstFormat);
+  const groupFormat =
+    modality === "hybrid" && sangha.meetingScheduleMode
+      ? "In person and online"
+      : meetingFormats[modality];
+  const legacySchedule = [sangha.day, sangha.time].filter(Boolean).join(", ");
+  const fallbackSchedule =
+    !sessions.length &&
+    (sangha.meetingScheduleMode === "text"
+      ? publishedSchedule || legacySchedule
+      : legacySchedule || publishedSchedule);
+  const notes = [
+    ...new Set(meetings.map(({ description }) => description?.trim()).filter(Boolean)),
+  ];
+  // Plumline's generated meetingDescription can include the summaries and their notes.
+  const generatedParts = meetings.map(({ summary, description }) =>
+    [summary, description].filter(Boolean).join("; "),
   );
+  const comparable = (value) => value.replace(/\s+/g, " ").trim();
+  const publishedText = comparable(publishedSchedule);
+  const generatedSchedules = [
+    generatedParts.filter(Boolean).join(", and "),
+    meetings
+      .map(({ summary }) => summary)
+      .filter(Boolean)
+      .join(", and "),
+  ].map(comparable);
+  const matchedPrefix = generatedSchedules.find(
+    (text) => text && publishedText.startsWith(text + "; "),
+  );
+  const additionalNote = matchedPrefix
+    ? publishedText.slice(matchedPrefix.length + 2)
+    : publishedSchedule;
+  const alreadyShown = [
+    fallbackSchedule || "",
+    ...meetings.map(({ summary }) => summary || ""),
+    ...generatedSchedules,
+    ...notes,
+  ].some((text) => comparable(text) === comparable(additionalNote));
+  const scheduleNotes = [...notes, ...(additionalNote && !alreadyShown ? [additionalNote] : [])];
+  const location =
+    modality === "virtual" ? "" : address || (sangha.location !== "Online" && sangha.location);
+  const affinityList = sangha.affinities?.join(", ");
   const dayOrder = sangha.meetings?.length
     ? firstMeetingDay(sangha.meetings.flatMap(({ days }) => days || []))
     : firstMeetingDay(sangha.days || []);
@@ -113,24 +169,44 @@ function sanghaCardView(sangha, useDirectoryMap) {
     }
   }
 
+  const hasLocation = Boolean(location || directionsUrl);
+  const hasSchedule = sessions.length > 0 || Boolean(fallbackSchedule);
+  const meetingFormat = hasMixedFormats ? "" : firstFormat || groupFormat;
+  const accessDetails = showAccessDetails ? access : "";
+  const websiteUrl = sangha.website === registerUrl ? "" : organizerLink(sangha.website);
+  const hasDetailsMetadata = Boolean(groupLanguages.length || sangha.supportedBy || affinityList);
+  const hasDetails = Boolean(
+    sangha.description ||
+    scheduleNotes.length ||
+    accessDetails ||
+    hasDetailsMetadata ||
+    websiteUrl ||
+    organizerEmail,
+  );
+
   return {
     ...sangha,
-    address: address === sangha.location ? "" : address,
+    location,
+    hasLocation,
+    hasOverview: Boolean(hasLocation || hasSchedule || meetingFormat),
     sortDay: dayOrder,
-    meetingFormat: publishedFormats.join(" / ") || meetingFormats[modality],
-    scheduleDetails: sessions.filter(({ text, description }) => text || description),
-    primarySchedule,
-    additionalSchedule: primarySchedule || hasDuplicateSchedule ? "" : publishedSchedule,
-    affinityList: sangha.affinities?.join(", "),
-    languageList: [...new Set((sangha.languages || []).map(displayLanguage).filter(Boolean))].join(
-      ", ",
-    ),
-    websiteUrl: sangha.website === registerUrl ? "" : organizerLink(sangha.website),
-    accessDetails: showAccessDetails ? access : "",
-    directionsUrl:
-      canShowDirections && directionsDestination
-        ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(directionsDestination)}`
-        : "",
+    meetingFormat,
+    sessions: sessions.map((session) => ({
+      ...session,
+      format: hasMixedFormats ? session.format || "Format not specified" : "",
+    })),
+    hasSchedule,
+    fallbackSchedule,
+    scheduleNotes,
+    hasScheduleNotes: scheduleNotes.length > 0,
+    affinityList,
+    languageList: groupLanguages.join(", "),
+    hasDetails,
+    hasDetailsMetadata,
+    websiteUrl,
+    accessDetails,
+    directionsUrl,
+    usesContactFallback,
     contactUrl: usesContactFallback ? `mailto:${config.contactEmail}` : registerUrl,
     contactLabel: usesContactFallback ? "Ask MCGB for Organizer Contact" : organizerLabel,
     organizerEmail,

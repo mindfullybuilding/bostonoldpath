@@ -133,3 +133,55 @@ test("preview cards escape upstream content and reject unsafe contact URLs", () 
   assert.match(groupsHTML, /&lt;img/);
   assert.match(groupsHTML, /Ask MCGB for Organizer Contact/);
 });
+
+test("Songbird pairs each format with one readable recurrence and time range", async () => {
+  const { sanghas } = JSON.parse(
+    await readFile(new URL("../site/plumline-directory.json", import.meta.url), "utf8"),
+  );
+  const group = sanghas.find(({ id }) => id === "peaceful-songbird-sangha");
+  const { groupsHTML } = directoryView([group], card, { useDirectoryMap: true });
+
+  assert.match(
+    groupsHTML,
+    /<strong>In person<\/strong>\s*<span>Third Saturday of the month, 9:30 AM–11:30 AM<\/span>/,
+  );
+  assert.match(
+    groupsHTML,
+    /<strong>Online<\/strong>\s*<span>Saturday, 9:30 AM–11:00 AM · weekly<\/span>/,
+  );
+  assert.doesNotMatch(groupsHTML, /America\/New_York|<h3>Schedule Notes<\/h3>|Hybrid/);
+  assert.match(
+    groupsHTML,
+    /<dt>Where<\/dt>[\s\S]*68 Bradeen St[\s\S]*Get Directions[\s\S]*<dt>When<\/dt>/,
+  );
+  assert.match(
+    groupsHTML,
+    /<details[\s\S]*<h3>About<\/h3>[\s\S]*<dt>Languages<\/dt>\s*<dd>English<\/dd>/,
+  );
+  assert.match(groupsHTML, /<dt>Supported by<\/dt>\s*<dd>bostonoldpath\.org<\/dd>/);
+});
+
+test("schedule notes preserve organizer guidance and partial cards omit empty details", () => {
+  const group = {
+    ...sangha,
+    meetings: [{ ...sangha.meetings[0], description: "Holiday times vary." }],
+  };
+  const { groupsHTML } = directoryView(
+    [
+      {
+        ...group,
+        meetingDescription: "Tuesday morning; Holiday times vary.; Please arrive early.",
+      },
+    ],
+    card,
+  );
+  assert.equal(groupsHTML.match(/Tuesday morning/g)?.length, 1);
+  assert.equal(groupsHTML.match(/Holiday times vary\./g)?.length, 1);
+  assert.match(groupsHTML, /Please arrive early\./);
+  const partial = directoryView(
+    [{ id: "partial", name: "Partial listing", modality: "virtual" }],
+    card,
+  );
+  assert.doesNotMatch(partial.groupsHTML, /<details|<dt>When|<dt>Where/);
+  assert.match(partial.groupsHTML, /<dt>Format<\/dt>\s*<dd>Online<\/dd>/);
+});

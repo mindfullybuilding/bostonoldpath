@@ -852,90 +852,118 @@ button:disabled {
   align-items: start;
 }
 .group-card {
-  padding: 20px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 12px;
+  min-width: 0;
+  padding: clamp(16px, 2vw, 24px);
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  min-width: 0;
+  font-size: 1rem;
+  line-height: 1.55;
 }
-.group-card h2 {
-  font-size: 20px;
-  margin-bottom: 16px;
+.group-card > h2 {
+  grid-column: 1 / -1;
+  margin: 0 0 16px;
+  font-size: 1.25rem;
+  line-height: 1.25;
   text-wrap: balance;
 }
 .group-metadata,
-.metadata {
+.group-details-metadata {
   display: grid;
-  grid-template-columns: 72px minmax(0, 1fr);
-  gap: 4px 12px;
-  font-size: 16px;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px 16px;
+}
+.group-metadata {
+  grid-column: 1 / -1;
   margin: 0 0 16px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--surface);
 }
-.group-metadata dt,
-.metadata dt {
-  font-weight: 600;
+.group-card dt {
+  color: var(--water-deep);
+  font-size: 0.9375rem;
+  font-weight: 650;
 }
-.group-metadata dd,
-.metadata dd {
+.group-card dd {
   margin: 0;
-  font-variant-numeric: tabular-nums;
 }
-.group-card details {
-  border: 1px solid var(--line);
-  padding: 0;
-}
-.group-card summary {
-  font-size: 16px;
-  font-weight: 500;
-}
-.group-card details p,
 .group-card dd,
-.email-address {
+.group-details-content p {
   overflow-wrap: anywhere;
 }
-.group-card {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  column-gap: 12px;
+.group-directions {
+  display: flex;
+  align-items: center;
+  width: fit-content;
 }
-.group-card > h2,
-.group-card > .group-metadata {
-  grid-column: 1/-1;
+.sangha-meeting > strong {
+  display: block;
+  font-weight: 650;
 }
-.group-card > details {
-  grid-column: 1/-1;
+.sangha-meeting + .sangha-meeting {
+  margin-top: 8px;
+}
+.group-details {
+  grid-column: 1 / -1;
   grid-row: 3;
-  border: 0;
+  min-width: 0;
   margin: 0;
+  border: 0;
   overflow: visible;
 }
-.group-card > details > summary {
+.group-details > summary,
+.group-card .organizer-contact {
+  min-height: 48px;
+  margin: 0;
+  padding: 10px 8px;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.group-details > summary,
+.group-details[open] > summary {
   display: flex;
   width: calc(50% - 6px);
-  min-height: 48px;
-  list-style: none;
-  margin-bottom: 16px;
-  border: 1px solid #000;
+  border: 1px solid var(--ink);
   border-radius: var(--control-radius);
-  padding: 12px 8px;
-  font-weight: 600;
-  line-height: 1.4;
+  list-style: none;
 }
-.group-card > details > summary::-webkit-details-marker {
+.group-details > summary::-webkit-details-marker {
   display: none;
 }
-.group-card > details:not([open]) > summary {
-  margin-bottom: 0;
-}
-.group-card > details[open] > summary {
-  margin-bottom: 24px;
+.group-details:not([open]) .group-details-open,
+.group-details[open] .group-details-closed {
+  display: none;
 }
 .group-card .organizer-contact {
   grid-column: 2;
   grid-row: 3;
   align-self: start;
-  min-height: 48px;
-  margin: 0;
-  z-index: 1;
+}
+.group-card:not(:has(> .group-details)) > .organizer-contact {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.group-details > .group-details-content {
+  margin: 16px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.group-details-content h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  line-height: 1.55;
+  font-weight: 650;
+}
+.group-details-content p,
+.group-details-metadata {
+  margin: 0 0 12px;
+}
+.group-details-content > :last-child {
+  margin-bottom: 0;
 }
 
 .finder-aside {
@@ -983,9 +1011,6 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-}
-.group-card details p.sangha-meeting {
-  margin-block: 4px;
 }
 .sangha-meeting[data-meeting-until]:not([data-meeting-until=""]):not([data-meeting-current]) {
   display: none;
@@ -1410,13 +1435,14 @@ a.resource-card:hover,
     padding-top: 24px;
     border-top: 1px solid var(--line);
   }
-  .group-card {
-    padding: 16px;
-  }
-  .group-card > details > summary,
+  .group-details > summary,
   .group-card .organizer-contact {
     min-height: calc(2lh + 18px);
     padding: 8px;
+  }
+  .group-card-contact-fallback .group-details > summary,
+  .group-card-contact-fallback .organizer-contact {
+    min-height: calc(3lh + 18px);
   }
   .filter-sheet,
   .copy-group {
