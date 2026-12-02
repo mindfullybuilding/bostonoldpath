@@ -761,6 +761,63 @@
       "registerUrl": "https://plumline.org/sanghas/lotus-pond-sangha#intro",
       "contactKind": "plumline",
       "publicVenue": false
+    },
+    {
+      "id": "quarry-sangha",
+      "name": "Quarry Sangha",
+      "region": "boston",
+      "area": "Greater Boston",
+      "modality": "in-person",
+      "day": "Second and fourth Wednesday of the month",
+      "time": "3:00 PM–4:30 PM",
+      "days": [
+        "wednesday"
+      ],
+      "timeBand": "afternoon",
+      "location": "Rockport, MA",
+      "description": "We’ve been meeting since 2015. We are very small, but practice wholeheartedly in the Plum Village Tradition!",
+      "meetingDescription": "Every month on the second and fourth Wednesdays at 15:00 (America/New_York), 90 minutes, in person",
+      "meetingScheduleMode": "structured",
+      "languages": [
+        "en"
+      ],
+      "supportedBy": "plumline.org",
+      "affinities": [],
+      "meetings": [
+        {
+          "id": "meeting-5114808931abcc00",
+          "format": "in-person",
+          "rule": {
+            "freq": "monthly",
+            "interval": 1,
+            "dtstart": "2026-12-09T15:00",
+            "tzid": "America/New_York",
+            "byweekday": [
+              "we"
+            ],
+            "bysetpos": [
+              2,
+              4
+            ]
+          },
+          "summary": "Every month on the second and fourth Wednesdays at 15:00 (America/New_York), 90 minutes, in person",
+          "durationMinutes": 90,
+          "days": [
+            "wednesday"
+          ],
+          "timeLabel": "3:00 PM–4:30 PM",
+          "timeBand": "afternoon",
+          "dayLabel": "Second and fourth Wednesday of the month"
+        }
+      ],
+      "registerUrl": "https://plumline.org/sanghas/quarry-sangha#intro",
+      "contactKind": "plumline",
+      "publicVenue": true,
+      "address": "Rockport, MA",
+      "latLng": [
+        42.657264,
+        -70.617799
+      ]
     }
   ]
 }
