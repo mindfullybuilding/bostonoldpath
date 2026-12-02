@@ -1,7 +1,5 @@
 const mapWidget = document.querySelector("[data-sangha-map]");
 const mapElement = mapWidget?.querySelector("[data-map-canvas]");
-const region = mapWidget?.closest(".region-map");
-const desktopMap = matchMedia("(min-width: 900px)");
 const status = document.querySelector("[data-sangha-map-status]");
 const entries = [...document.querySelectorAll("[data-map-lat][data-map-lng]")];
 
@@ -38,7 +36,7 @@ function visibleMarkerGroups(regionalMap, venues) {
       continue;
 
     // Keep each group anchored at its first venue, so packing a group never moves
-    // its target into another target. Zooming in separates nearby venues.
+    // its target into another target. Zooming in separates Nearby Sanghas.
     const group = groups.find(
       ({ anchor }) =>
         Math.abs(anchor.x - point.x) < markerSpacing &&
@@ -81,14 +79,18 @@ function connectVenueMarkers(regionalMap, { layerGroup, marker, divIcon }, venue
     activeButton.setAttribute("aria-expanded", "true");
     selection = selected;
     title.textContent =
-      selected.length === 1 ? selected[0].name : `${selected.length} nearby venues`;
+      selected.length === 1 ? selected[0].name : `${selected.length} Nearby Sanghas`;
     list.replaceChildren(
       ...selected.map(({ link }) => {
         const venue = link.parentElement
           .querySelector("template")
           .content.firstElementChild.cloneNode(true);
         const directoryLink = venue.querySelector("a");
-        if (selected.length === 1) directoryLink.textContent = "View in directory";
+        if (selected.length === 1) {
+          directoryLink.textContent = "View in directory";
+          directoryLink.classList.remove("sangha-map-venue-name");
+          venue.append(directoryLink);
+        }
         directoryLink.addEventListener("click", followDirectoryLink);
         return venue;
       }),
@@ -115,7 +117,7 @@ function connectVenueMarkers(regionalMap, { layerGroup, marker, divIcon }, venue
         "aria-label",
         grouped.length === 1
           ? `View ${groupedNames[0]}`
-          : `View ${grouped.length} nearby venues: ${groupedNames.join(", ")}`,
+          : `View ${grouped.length} Nearby Sanghas: ${groupedNames.join(", ")}`,
       );
       button.setAttribute("aria-controls", details.id);
       const isSelected =
@@ -186,20 +188,31 @@ function connectZoom(regionalMap) {
   zoomOut.addEventListener("click", () => regionalMap.zoomOut());
   regionalMap.on("zoomend zoomlevelschange", updateZoomButtons);
   updateZoomButtons();
+  zoomIn.disabled = false;
+  zoomOut.disabled = false;
 }
 
 function initializeMap(leaflet) {
-  mapWidget.hidden = false;
   const animate = !matchMedia("(prefers-reduced-motion: reduce)").matches;
   const regionalMap = leaflet.map(mapElement, {
     attributionControl: false,
     zoomControl: false,
     scrollWheelZoom: false,
+    dragging: !matchMedia("(pointer: coarse)").matches,
     fadeAnimation: animate,
     zoomAnimation: animate,
     markerZoomAnimation: animate,
     inertia: animate,
   });
+  // Keep single-finger scrolling available while allowing mouse drag and two-finger zoom.
+  mapElement.addEventListener(
+    "pointerdown",
+    (event) => {
+      if (event.pointerType === "touch") regionalMap.dragging.disable();
+      else regionalMap.dragging.enable();
+    },
+    { capture: true },
+  );
   const venues = entries.map((link) => ({
     name: link.textContent.trim(),
     link,
@@ -214,15 +227,6 @@ function initializeMap(leaflet) {
   );
   connectVenueMarkers(regionalMap, leaflet, venues);
   connectZoom(regionalMap);
-
-  let focusInMap = false;
-  document.addEventListener("focusin", (event) => {
-    focusInMap = mapWidget.contains(event.target);
-  });
-  desktopMap.addEventListener("change", ({ matches }) => {
-    if (matches) regionalMap.invalidateSize();
-    else if (focusInMap) region.querySelector(".sangha-map-list summary").focus();
-  });
 
   let loadedTiles = 0;
   let failedTiles = 0;
@@ -248,36 +252,19 @@ function initializeMap(leaflet) {
     .addTo(regionalMap);
 }
 
-// All visitors can use the venue list. Only initialize the interactive map on desktop.
-if (region) {
+if (mapWidget) {
   for (const link of entries) {
     link.addEventListener("click", followDirectoryLink);
   }
-  const updateObservation = () => {
-    if (desktopMap.matches) observer.observe(region);
-    else observer.unobserve(region);
-  };
+  mapWidget.hidden = false;
   const observer = new IntersectionObserver((observations) => {
-    if (!desktopMap.matches || !observations.some(({ isIntersecting }) => isIntersecting)) return;
+    if (!observations.some(({ isIntersecting }) => isIntersecting)) return;
     observer.disconnect();
-    desktopMap.removeEventListener("change", updateObservation);
-    import("./leaflet/leaflet-src.esm.js")
-      .then((leaflet) => {
-        if (desktopMap.matches) {
-          initializeMap(leaflet);
-          return;
-        }
-        // A resize can hide the canvas during the import. Wait for a measurable map.
-        desktopMap.addEventListener("change", updateObservation);
-        updateObservation();
-      })
-      .catch(() => {
-        mapWidget.hidden = false;
-        for (const element of mapWidget.children) element.hidden = element !== status;
-        status.textContent = "The map is unavailable. Open Mapped Sanghas below for venue links.";
-        status.hidden = false;
-      });
+    import("./leaflet/leaflet-src.esm.js").then(initializeMap).catch(() => {
+      for (const element of mapWidget.children) element.hidden = element !== status;
+      status.textContent = "The map is unavailable. Open Mapped Sanghas below for venue links.";
+      status.hidden = false;
+    });
   });
-  desktopMap.addEventListener("change", updateObservation);
-  updateObservation();
+  observer.observe(mapElement);
 }

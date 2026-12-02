@@ -59,18 +59,26 @@ for (const [name, engine] of [
   await p.goto(base + "/find-a-sangha.html");
   await expect(p.locator(".finder-heading > p")).toBeVisible();
   await expect(p.locator(".finder-heading > p")).toContainText("what we don’t transform");
-  await expect(p.locator(".finder-shortcuts a")).toHaveText("Jump to Community Events & Calendar");
+  await expect(p.locator(".finder-shortcuts a")).toHaveText(["Browse Sanghas", "Community Events"]);
   await p.locator("#group-search").focus();
   await p.setViewportSize({ width: 390, height: 844 });
   await expect(p.locator("[data-filter-toggle]")).toBeFocused();
+  const mobileMap = p.locator(".region-map [data-map-canvas]");
+  await expect(mobileMap).toBeVisible();
+  const mapBox = await mobileMap.boundingBox();
+  expect(mapBox.height).toBeGreaterThanOrEqual(240);
+  expect(mapBox.height).toBeLessThanOrEqual(280);
+  expect((await p.locator(".results-top").boundingBox()).y).toBeGreaterThan(
+    mapBox.y + mapBox.height,
+  );
   await p.setViewportSize({ width: 1280, height: 900 });
   await expect(p.locator("#group-search")).toBeFocused();
   await p.locator("#group-search").fill("Brookline");
   await expect(p.locator("[data-group]:visible")).toHaveCount(1);
-  await p.locator("#group-search").fill("Newton");
+  await p.locator("#group-search").fill("Dandelions");
   const dandelions = p.locator("#dandelions-of-the-heart-sangha");
   await expect(dandelions).toBeVisible();
-  await expect(dandelions.locator(".group-metadata dd").first()).toContainText("Newton");
+  await expect(dandelions.locator(".group-metadata")).toContainText("Online");
   await expect(dandelions.locator(".group-metadata")).toContainText("6:30");
   await expect(p.locator("main")).not.toContainText(/see meeting details|ask organizer/i);
   await p.locator("#group-search").fill("impossible-search-qzx");
@@ -78,6 +86,16 @@ for (const [name, engine] of [
   await p.locator("[data-clear-filters]").click();
   await expect(p.locator("[data-group]:visible")).toHaveCount(sanghas.length);
   await expect(p.locator("#mindful-lunch")).toHaveCount(0);
+  const mapLinks = p.locator(".sangha-map-list [data-map-lat]");
+  await expect(mapLinks).toHaveCount(
+    sanghas.filter(
+      (group) =>
+        ["in-person", "hybrid"].includes(group.modality) &&
+        group.publicVenue &&
+        !group.approximate &&
+        group.latLng?.length === 2,
+    ).length,
+  );
   const songbird = p.locator("#peaceful-songbird-sangha");
   const details = songbird.locator(".group-details");
   const disclosure = details.locator("summary");
@@ -123,7 +141,7 @@ for (const [name, engine] of [
   await expect(textSchedule).toContainText(/Monday/i);
   await p.locator(".filters summary").first().click();
   await p.getByLabel("Online", { exact: true }).check();
-  await expect(p.locator("[data-group]:visible")).toHaveCount(4);
+  await expect(p.locator("[data-group]:visible")).toHaveCount(5);
   await expect(p.locator("#living-the-14-sangha")).toBeVisible();
   await p.locator("[data-group]:visible").first().locator("summary").focus();
   await p.keyboard.press("Enter");

@@ -1,4 +1,4 @@
-import { calendarDateKey, monthModel, monthTable } from "./calendar-view.js";
+import { calendarDateKey, eventDateBounds, monthModel, monthTable } from "./calendar-view.js";
 import { matchesSangha, weekdayOrder } from "./sangha-filters.js";
 import { dailySanghas, dailyMarkup, directoryDate } from "./sangha-schedule.js";
 const $ = (s, root = document) => root.querySelector(s);
@@ -315,6 +315,31 @@ function eventTime(event) {
     end && dateFmt.format(end) !== dateFmt.format(start) ? dateFmt.format(end) + " · " : "";
   return `${dateFmt.format(start)} · ${timeFmt.format(start)}${end ? " – " + endDate + timeFmt.format(end) : ""}`;
 }
+const previewDateFmt = new Intl.DateTimeFormat("en-US", {
+  timeZone: "UTC",
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+});
+function renderEventPreview(preview, events) {
+  if (!preview) return;
+  const list = $("[data-events-preview-list]", preview);
+  const status = $("[data-events-preview-status]", preview);
+  list.replaceChildren(
+    ...events.slice(0, 2).map((event) => {
+      const { start, end } = eventDateBounds(event);
+      const item = document.createElement("li");
+      const date = document.createElement("time");
+      date.dateTime = event.start;
+      date.textContent = previewDateFmt.formatRange(new Date(start), new Date(end));
+      item.append(date, event.title);
+      return item;
+    }),
+  );
+  list.hidden = events.length === 0;
+  status.textContent = events.length ? "" : "No upcoming events are listed.";
+  status.hidden = !status.textContent;
+}
 for (const root of $$("[data-agenda]")) {
   let events = [],
     shown = Number(root.dataset.limit),
@@ -325,6 +350,17 @@ for (const root of $$("[data-agenda]")) {
     status = $(".agenda-status", root),
     more = $("[data-more]", root),
     retry = $("[data-retry]", root);
+  status.hidden = false;
+  $(".agenda-controls", root).hidden = false;
+  const preview = root.closest(".finder-page")?.querySelector("[data-events-preview]");
+  const previewStatus = preview?.querySelector("[data-events-preview-status]");
+  if (preview) {
+    preview.hidden = false;
+    desktop.addEventListener("change", ({ matches }) => {
+      if (!matches && preview.contains(focusBeforeReflow()))
+        $('.finder-shortcuts a[href="#calendar"]').focus();
+    });
+  }
   const calendar = root.hasAttribute("data-month-calendar");
   const today = calendarDateKey(new Date());
   const [year, month] = today.split("-").map(Number);
@@ -399,11 +435,18 @@ for (const root of $$("[data-agenda]")) {
       hasLoaded = true;
       lastError = false;
       render();
+      renderEventPreview(preview, events);
     } catch {
       lastError = true;
       status.textContent = hasLoaded
         ? "The calendar could not refresh. Previously loaded events remain below; retry or use the calendar subscription guide."
         : "Upcoming events are temporarily unavailable. Retry or use the calendar subscription guide.";
+      if (previewStatus) {
+        previewStatus.hidden = false;
+        previewStatus.textContent = hasLoaded
+          ? "Events could not refresh."
+          : "Upcoming events are unavailable.";
+      }
     } finally {
       retry.disabled = false;
       retry.textContent = "Refresh events";
@@ -476,13 +519,27 @@ if (todaySanghas) {
 }
 
 // Keep anchored sections and focused controls clear of the content-driven header.
-const siteHeader = document.querySelector(".site-header");
-if (siteHeader && "ResizeObserver" in window)
+const siteHeader = $(".site-header");
+const finderRail = $(".finder-aside");
+if (siteHeader && "ResizeObserver" in window) {
+  const updateRailFit = () => {
+    const headerHeight = siteHeader.getBoundingClientRect().height;
+    finderRail.toggleAttribute(
+      "data-sticky",
+      finderRail.getBoundingClientRect().height + headerHeight + 48 <= window.innerHeight,
+    );
+  };
   new ResizeObserver(([entry]) => {
     const height = entry.target.getBoundingClientRect().height;
     document.documentElement.style.setProperty("--header-height", `${height}px`);
     document.documentElement.style.setProperty("--sticky-offset", `${height + 24}px`);
+    if (finderRail) updateRailFit();
   }).observe(siteHeader);
+  if (finderRail) {
+    new ResizeObserver(updateRailFit).observe(finderRail);
+    addEventListener("resize", updateRailFit);
+  }
+}
 
 const mailingChoices = $$("[data-mail-choice]");
 if (mailingChoices.length) {

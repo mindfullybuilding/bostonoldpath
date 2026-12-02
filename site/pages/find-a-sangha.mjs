@@ -37,7 +37,11 @@ const filters = [
 const meetingFormats = { "in-person": "In person", virtual: "Online", hybrid: "Hybrid" };
 
 function isPublicVenue(sangha) {
-  return sangha.publicVenue === true && sangha.modality !== "virtual" && !sangha.approximate;
+  return (
+    sangha.publicVenue === true &&
+    ["in-person", "hybrid"].includes(sangha.modality) &&
+    !sangha.approximate
+  );
 }
 
 function venueCoordinates(sangha) {
@@ -215,17 +219,21 @@ function sanghaCardView(sangha, useDirectoryMap) {
 
 export function directoryView(sanghas, cardTemplate, { useDirectoryMap = false } = {}) {
   const sorted = [...sanghas].sort((a, b) => a.name.localeCompare(b.name, "en"));
+  const cards = sorted.map((sangha) => sanghaCardView(sangha, useDirectoryMap));
   const mapVenues = [];
   if (useDirectoryMap) {
-    for (const sangha of sorted) {
+    for (const sangha of cards) {
       const coordinates = isPublicVenue(sangha) && venueCoordinates(sangha);
       if (!coordinates) continue;
-      const meeting = sangha.meetings?.length === 1 ? sangha.meetings[0] : null;
+      const meetingTimes = sangha.sessions.map(({ when }) => when);
+      if (!meetingTimes.length && sangha.fallbackSchedule)
+        meetingTimes.push(sangha.fallbackSchedule);
       mapVenues.push({
         id: sangha.id,
         name: sangha.name,
         location: sangha.location,
-        schedule: [meeting?.dayLabel, meeting?.timeLabel].filter(Boolean).join(" · "),
+        meetingTimes,
+        format: meetingFormats[sangha.modality],
         ...coordinates,
       });
     }
@@ -241,9 +249,7 @@ export function directoryView(sanghas, cardTemplate, { useDirectoryMap = false }
       )
       .join(""),
     sanghaCount: sanghas.length,
-    groupsHTML: sorted
-      .map((sangha) => Mustache.render(cardTemplate, sanghaCardView(sangha, useDirectoryMap)))
-      .join(""),
+    groupsHTML: cards.map((sangha) => Mustache.render(cardTemplate, sangha)).join(""),
     monthLabel: initialMonth.label,
     monthTable: monthTable(initialMonth),
   };

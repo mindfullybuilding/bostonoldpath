@@ -95,16 +95,30 @@ test("map and directions use reviewed venues, preserving links to local cards", 
     { ...sangha, id: "withheld" },
     { ...venue, id: "approximate", approximate: true },
     { ...venue, id: "online", modality: "virtual" },
+    { ...venue, id: "unknown", modality: null },
     { ...venue, id: "invalid", latLng: [95, -71] },
   ];
   const view = directoryView([venue, ...noPin], card, { useDirectoryMap: true });
   assert.deepEqual(view.mapVenues, [
-    { id: venue.id, name: venue.name, location: "Cambridge", schedule: "", lat: 42.37, lng: -71.1 },
+    {
+      id: venue.id,
+      name: venue.name,
+      location: venue.address,
+      meetingTimes: ["Tuesday morning", "Sunday evening"],
+      format: "Hybrid",
+      lat: 42.37,
+      lng: -71.1,
+    },
   ]);
   const singleMeeting = { ...venue, meetings: [{ dayLabel: "Tuesday", timeLabel: "7:00 PM" }] };
-  assert.equal(
-    directoryView([singleMeeting], card, { useDirectoryMap: true }).mapVenues[0].schedule,
-    "Tuesday · 7:00 PM",
+  assert.deepEqual(
+    directoryView([singleMeeting], card, { useDirectoryMap: true }).mapVenues[0].meetingTimes,
+    ["Tuesday, 7:00 PM"],
+  );
+  const textOnly = { ...venue, meetingScheduleMode: "text" };
+  assert.deepEqual(
+    directoryView([textOnly], card, { useDirectoryMap: true }).mapVenues[0].meetingTimes,
+    [sangha.meetingDescription],
   );
   assert.match(view.groupsHTML, /id="example-sangha"/);
   assert.match(view.groupsHTML, /data-sort-day="sunday"/);

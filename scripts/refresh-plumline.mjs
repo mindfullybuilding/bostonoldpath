@@ -130,6 +130,16 @@ async function refresh() {
     console.log(
       review.missing.length + " MCGB listings were absent from the public Plumline feed.",
     );
+  const unmapped = sanghas.filter(
+    ({ modality, publicVenue, latLng, approximate }) =>
+      ["in-person", "hybrid"].includes(modality) && (!publicVenue || !latLng || approximate),
+  );
+  if (unmapped.length)
+    console.log(
+      "In-person or hybrid listings without an approved map pin: " +
+        unmapped.map(({ id }) => id).join(", ") +
+        ".",
+    );
   await saveState(directory);
 }
 

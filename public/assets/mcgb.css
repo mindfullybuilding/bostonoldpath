@@ -696,7 +696,7 @@ button:disabled {
   border-left: 2px solid #000;
   padding-left: 24px;
 }
-/* Directory: restore the pre-migration filter/list/map-calendar composition. */
+/* Finder: location map, directory and full community calendar. */
 .finder-page {
   margin-top: 32px;
   border: 1px solid var(--line);
@@ -708,15 +708,16 @@ button:disabled {
 }
 .finder-heading h1 {
   font-size: 32px;
-  margin-bottom: 12px;
+  margin-bottom: 4px;
 }
 .finder-heading > p {
   max-width: 85ch;
-  margin-bottom: 8px;
+  margin: 8px 0 0;
 }
 .finder-shortcuts {
   display: flex;
-  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 24px;
 }
 .finder-shortcuts > a {
   font-size: 16px;
@@ -725,23 +726,41 @@ button:disabled {
   align-items: center;
 }
 .finder-layout {
+  --finder-map-height: 272px;
   display: grid;
-  grid-template-columns: 180px minmax(0, 1fr) 320px;
   gap: 24px;
   padding: 24px;
   align-items: start;
 }
-.finder-layout > * {
+.finder-layout > *,
+.finder-directory > * {
   min-width: 0;
 }
-@media (min-width: 1200px) {
-  .finder-layout:has(.filters[hidden]) {
-    grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
+@media screen and (min-width: 900px) {
+  .finder-directory:not(:has(.filters[hidden])) {
+    display: grid;
+    grid-template-columns: 180px minmax(0, 1fr);
+    align-items: start;
+    gap: 24px;
   }
 }
-@media (900px <= width < 1200px) {
-  .filters[hidden] ~ .directory-results {
-    grid-column: 1 / -1;
+@media screen and (min-width: 1200px) {
+  .finder-layout {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+  .finder-aside {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .finder-directory {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
+@media screen and (min-width: 1200px) and (min-height: 601px) {
+  .finder-aside[data-sticky] {
+    position: sticky;
+    top: var(--sticky-offset);
   }
 }
 .filters h2 {
@@ -967,28 +986,16 @@ button:disabled {
 }
 
 .finder-aside {
-  padding-top: 60px;
   font-size: 16px;
 }
 .finder-aside h2 {
   font-size: 22px;
-}
-.finder-aside > * + * {
-  margin-top: 24px;
+  margin-bottom: 12px;
 }
 .region-map {
   margin: 0;
   padding: 0;
   border: 0;
-}
-.region-map iframe {
-  width: 100%;
-  max-width: 100%;
-  display: block;
-  margin-inline: auto;
-  height: 300px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
 }
 .region-map summary {
   font-size: 16px;
@@ -997,11 +1004,11 @@ button:disabled {
   margin: 12px 0 0;
 }
 .sangha-map {
-  height: 300px;
+  height: var(--finder-map-height);
   isolation: isolate;
 }
 .sangha-map-list {
-  margin-top: 12px;
+  margin: 12px 0 0;
 }
 .sangha-map-list ul {
   margin: 8px 0 0;
@@ -1015,21 +1022,49 @@ button:disabled {
 .sangha-meeting[data-meeting-until]:not([data-meeting-until=""]):not([data-meeting-current]) {
   display: none;
 }
-.finder-calendar {
+.finder-events-preview {
+  margin-top: 24px;
   border-top: 1px solid var(--line);
-  padding-top: 24px;
+  padding-top: 16px;
 }
-.finder-calendar > .button {
-  margin-bottom: 24px;
+.finder-events-preview ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.finder-aside .calendar-label {
+.finder-events-preview li + li {
+  margin-top: 8px;
+}
+.finder-events-preview time {
+  display: block;
   font-size: 14px;
 }
-.finder-aside .agenda-item h3 {
-  font-size: 20px;
+.finder-events-preview p {
+  margin: 0;
 }
-.finder-aside .agenda-status {
-  font-size: 16px;
+@media (width < 1200px) {
+  .finder-events-preview {
+    display: none;
+  }
+}
+.finder-calendar {
+  padding: 24px;
+  border-top: 1px solid var(--line);
+}
+.finder-calendar h2 {
+  margin-bottom: 4px;
+}
+@media (min-width: 900px) {
+  .finder-calendar .month-controls,
+  .finder-calendar [data-month-grid] {
+    max-width: 420px;
+  }
+  .finder-calendar .month-grid td {
+    height: 56px;
+  }
+}
+.finder-calendar .agenda-item {
+  max-width: 65ch;
 }
 .calendar-disclosure {
   margin-top: 24px;
@@ -1290,24 +1325,6 @@ a.resource-card:hover,
   .site-header .menu-trigger {
     display: inline-flex;
   }
-  .finder-layout {
-    grid-template-columns: 180px minmax(0, 1fr);
-  }
-  .finder-aside {
-    grid-column: 1/-1;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 32px;
-    padding-top: 24px;
-    border-top: 1px solid var(--line);
-  }
-  .finder-aside > * + * {
-    margin-top: 0;
-  }
-  .finder-calendar {
-    padding: 0;
-    border: 0;
-  }
 }
 @media (max-width: 899px) {
   body {
@@ -1335,12 +1352,8 @@ a.resource-card:hover,
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .finder-layout {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-  }
-  .finder-layout > * {
-    width: 100%;
+    --finder-map-height: 256px;
+    gap: 16px;
   }
   .filters {
     display: none;
@@ -1355,10 +1368,6 @@ a.resource-card:hover,
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
-  }
-  .finder-aside {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
   }
   .footer-inner {
     flex-direction: column;
@@ -1416,24 +1425,19 @@ a.resource-card:hover,
   .local-nav {
     gap: 4px 24px;
   }
+  .finder-page {
+    margin-top: 16px;
+  }
   .finder-heading,
-  .finder-layout {
+  .finder-layout,
+  .finder-calendar {
     padding: 16px;
   }
   .finder-heading h1 {
     font-size: 30px;
   }
-  .finder-aside {
-    display: flex;
-    flex-direction: column;
-    gap: 32px;
-  }
-  .finder-aside > * {
-    width: 100%;
-  }
-  .finder-calendar {
-    padding-top: 24px;
-    border-top: 1px solid var(--line);
+  .group-card {
+    padding: 16px;
   }
   .group-details > summary,
   .group-card .organizer-contact {
@@ -2129,9 +2133,6 @@ a.resource-card:hover,
   flex-shrink: 0;
   border-radius: 50%;
 }
-.region-map h2 {
-  margin-bottom: 20px;
-}
 @media (min-width: 900px) {
   .filters {
     position: sticky;
@@ -2189,18 +2190,6 @@ a.resource-card:hover,
   }
   .filter-trigger[aria-expanded="true"] {
     box-shadow: inset 0 0 0 2px #000;
-  }
-  .finder-aside {
-    display: block;
-    padding-top: 0;
-  }
-  .region-map:not(.region-map-with-list),
-  .region-map .sangha-map,
-  [data-sangha-map-status] {
-    display: none;
-  }
-  .region-map-with-list + .finder-calendar {
-    margin-top: 24px;
   }
   [data-page="community-voices"] :is(h1, h2) {
     text-align: center;

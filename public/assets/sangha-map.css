@@ -138,6 +138,10 @@
   border-top: 1px solid var(--line);
 }
 
+.sangha-map-venue-name {
+  font-weight: 650;
+}
+
 .sangha-map-selection p {
   margin: 4px 0 0;
   font-size: 14px;
@@ -161,8 +165,7 @@
   }
 }
 
-@media (max-width: 899px) {
-  .sangha-map-widget {
-    display: none;
-  }
+/* Leaflet sets touch-action on the container when its touch handlers are active. */
+.sangha-map.leaflet-container:is(.leaflet-touch-drag, .leaflet-touch-zoom) {
+  touch-action: pan-y;
 }

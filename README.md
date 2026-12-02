@@ -52,7 +52,7 @@ The workflow sends the previous ETag in `If-None-Match`. HTTP 304 leaves the pub
 
 Find a Sangha and Today’s Sanghas use the same snapshot. Structured meetings drive the daily schedule and date filters. Text schedules display the description supplied by Plumline on the sangha card. A profile or group website provides a way to join.
 
-Use `node scripts/refresh-plumline.mjs --review-matches` with the private API key to find IDs when adding a sangha to the roster. Roster entries control directory membership and identify public locations that may be mapped.
+Use `node scripts/refresh-plumline.mjs --review-matches` with the private API key to find IDs when adding a sangha to the roster. Roster entries control directory membership and approve public locations. A roster listing with `venue: "plumline"` and `publicVenue: true` appears on the map whenever the sync reports an in-person or hybrid format and valid coordinates. Online-only groups and entries without an approved mappable location stay in the directory. The sync log lists in-person or hybrid entries that could not be mapped.
 
 ### Local fixture preview
 

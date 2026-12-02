@@ -173,6 +173,30 @@ test("approved imported coordinates replace local values and unknown fields stay
   assert.equal(candidate.internalNote, undefined);
 });
 
+test("a public pin follows changes to the API meeting format and coordinates", () => {
+  const updated = structuredClone(payload);
+  const row = updated.sanghas.find(({ id }) => id === "fixture-joyful-lotus-sangha");
+  row.meetingScheduleMode = "text";
+  const normalize = () =>
+    normalizePlumlineSnapshot(updated, roster, baseline).sanghas.find(
+      ({ id }) => id === "joyful-lotus-sangha",
+    );
+
+  row.types = ["Online"];
+  assert.equal(normalize().publicVenue, false);
+  assert.equal(normalize().latLng, undefined);
+
+  for (const type of ["In person", "Hybrid"]) {
+    row.types = [type];
+    const result = normalize();
+    assert.equal(result.publicVenue, true);
+    assert.deepEqual(result.latLng, [row.latitude, row.longitude]);
+  }
+
+  delete row.latitude;
+  assert.equal(normalize().latLng, undefined);
+});
+
 test("transport pins the authenticated endpoint and handles conditional updates", async () => {
   const optionsSeen = {};
   const fresh = await fetchPlumlineDirectory({
