@@ -5,9 +5,9 @@
       "name": "Dandelions of the Heart Sangha",
       "region": "boston",
       "area": "Greater Boston",
-      "modality": "in-person",
-      "day": "Daily",
-      "time": "6:30 AM–7:15 AM",
+      "modality": "virtual",
+      "day": "Tuesday, Friday; Monday, Wednesday, Thursday, Saturday, Sunday",
+      "time": "6:30 AM–7:30 AM; 6:30 AM–7:15 AM",
       "days": [
         "sunday",
         "monday",
@@ -18,9 +18,9 @@
         "saturday"
       ],
       "timeBand": "morning",
-      "location": "The Boston Center for Contemplative Practice, Beacon Street, Newton, MA, 02459,  United States",
-      "description": "We meet daily for 45min. We also meet for mindful lunch, teas, traditional sangha, and sutra studies in person from time to time.",
-      "meetingDescription": "Every day at 06:30 (America/New_York), 45 minutes, in person",
+      "location": "Online",
+      "description": "This is a mostly silent sit except for dharma reflection on Tuesday and Friday from 7:10-7:30am. Feel to drop in and sit for any part of that time. We also meet for Lazy Tea, Parenting & the Paramis - email for further information.",
+      "meetingDescription": "Every week on Tuesday and Friday at 06:30 (America/New_York), 60 minutes, online, and Every week on Monday and Wednesday and Thursday and Saturday and Sunday at 06:30 (America/New_York), 45 minutes, online; Dharma Reflections on Tuesday & Friday 7:10- 7:30 AM.",
       "meetingScheduleMode": "structured",
       "languages": [
         "en"
@@ -30,38 +30,64 @@
       "affinities": [],
       "meetings": [
         {
-          "id": "meeting-1dfbcc018324665c",
-          "format": "in-person",
+          "id": "meeting-1d14a86599c29c29",
+          "format": "virtual",
           "rule": {
-            "freq": "daily",
+            "freq": "weekly",
+            "interval": 1,
+            "dtstart": "2026-12-01T06:30",
+            "tzid": "America/New_York",
+            "byweekday": [
+              "tu",
+              "fr"
+            ]
+          },
+          "summary": "Every week on Tuesday and Friday at 06:30 (America/New_York), 60 minutes, online",
+          "language": "English",
+          "durationMinutes": 60,
+          "days": [
+            "tuesday",
+            "friday"
+          ],
+          "timeLabel": "6:30 AM–7:30 AM",
+          "timeBand": "morning",
+          "dayLabel": "Tuesday, Friday"
+        },
+        {
+          "id": "meeting-9ae8dc9c75c9ce8b",
+          "format": "virtual",
+          "rule": {
+            "freq": "weekly",
             "interval": 1,
             "dtstart": "2026-10-01T06:30",
-            "tzid": "America/New_York"
+            "tzid": "America/New_York",
+            "byweekday": [
+              "mo",
+              "we",
+              "th",
+              "sa",
+              "su"
+            ]
           },
-          "summary": "Every day at 06:30 (America/New_York), 45 minutes, in person",
+          "summary": "Every week on Monday and Wednesday and Thursday and Saturday and Sunday at 06:30 (America/New_York), 45 minutes, online",
+          "language": "English",
+          "description": "Dharma Reflections on Tuesday & Friday 7:10- 7:30 AM.",
           "durationMinutes": 45,
           "days": [
-            "sunday",
             "monday",
-            "tuesday",
             "wednesday",
             "thursday",
-            "friday",
-            "saturday"
+            "saturday",
+            "sunday"
           ],
           "timeLabel": "6:30 AM–7:15 AM",
           "timeBand": "morning",
-          "dayLabel": "Daily"
+          "dayLabel": "Monday, Wednesday, Thursday, Saturday, Sunday"
         }
       ],
       "registerUrl": "https://plumline.org/sanghas/dandelions-of-the-heart-sangha#intro",
       "contactKind": "plumline",
-      "publicVenue": true,
-      "address": "The Boston Center for Contemplative Practice, Beacon Street, Newton, MA, 02459,  United States",
-      "latLng": [
-        42.330071,
-        -71.194842
-      ]
+      "publicVenue": false
     },
     {
       "id": "peaceful-garden-sangha",
