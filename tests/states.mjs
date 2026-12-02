@@ -1,6 +1,7 @@
 import { chromium, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs/promises";
+const { sanghas } = JSON.parse(await fs.readFile("site/plumline-directory.json", "utf8"));
 const browser = await chromium.launch();
 const context = await browser.newContext({ permissions: ["clipboard-read", "clipboard-write"] });
 const page = await context.newPage();
@@ -62,7 +63,7 @@ await page.route("https://calendar.google.com/**", (r) => r.abort());
 await page.route("https://www.google.com/maps/**", (r) => r.abort());
 await page.reload();
 await expect(page.locator("#subscribe-calendar")).toBeVisible();
-await expect(page.locator("[data-group]")).toHaveCount(13);
+await expect(page.locator("[data-group]")).toHaveCount(sanghas.length);
 results.push({
   name: "Blocked map; public calendar remains available",
   alternativeContentAvailable: true,

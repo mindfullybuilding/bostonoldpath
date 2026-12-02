@@ -1,6 +1,7 @@
 import { chromium, webkit, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs/promises";
+const { sanghas } = JSON.parse(await fs.readFile("site/plumline-directory.json", "utf8"));
 const base = process.env.TEST_BASE || "http://127.0.0.1:4173";
 const out = "outputs/editorial-2026-10-26";
 await fs.mkdir(out, { recursive: true });
@@ -43,7 +44,7 @@ for (const [engineName, engine] of [
       );
     const az = await names();
     expect(az).toEqual([...az].sort((a, b) => a.localeCompare(b, "en")));
-    await expect(cards).toHaveCount(13);
+    await expect(cards).toHaveCount(sanghas.length);
     const sort = p.locator("[data-sort-sanghas]");
     await expect(sort).toHaveAccessibleName("Sort Sanghas");
     await sort.focus();

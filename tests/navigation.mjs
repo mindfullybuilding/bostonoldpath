@@ -1,6 +1,7 @@
 import { chromium, webkit, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs/promises";
+const { sanghas } = JSON.parse(await fs.readFile("site/plumline-directory.json", "utf8"));
 const base = process.env.TEST_BASE || "http://127.0.0.1:4173";
 const results = [];
 for (const [engineName, engine] of [
@@ -51,7 +52,7 @@ for (const [engineName, engine] of [
   await expect(p.locator(".river-stops > li")).toHaveCount(5);
   await expect(p.locator(".river-illustration")).toHaveAttribute("alt", "");
   await p.locator(".river-stops").getByRole("link", { name: "Find a Sangha", exact: true }).click();
-  await expect(p.locator("[data-group]")).toHaveCount(13);
+  await expect(p.locator("[data-group]")).toHaveCount(sanghas.length);
   const first = p.locator("#dandelions-of-the-heart-sangha");
   await expect(first.getByRole("link", { name: "Contact Organizer", exact: true })).toHaveAttribute(
     "href",

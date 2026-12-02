@@ -1,6 +1,7 @@
 import { chromium, webkit, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs/promises";
+const { sanghas } = JSON.parse(await fs.readFile("site/plumline-directory.json", "utf8"));
 const base = process.env.TEST_BASE || "http://127.0.0.1:4173";
 const results = [];
 for (const [name, engine] of [
@@ -75,7 +76,7 @@ for (const [name, engine] of [
   await p.locator("#group-search").fill("impossible-search-qzx");
   await expect(p.locator("#no-groups")).toBeVisible();
   await p.locator("[data-clear-filters]").click();
-  await expect(p.locator("[data-group]:visible")).toHaveCount(13);
+  await expect(p.locator("[data-group]:visible")).toHaveCount(sanghas.length);
   await expect(p.locator("#mindful-lunch")).toHaveCount(0);
   const songbird = p.locator("#peaceful-songbird-sangha");
   const details = songbird.locator(".group-details");

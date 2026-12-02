@@ -72,6 +72,12 @@
     {
       "localId": "lotus-pond-sangha",
       "plumlineId": "1819e0c3-a82c-532b-a585-45574108a871"
+    },
+    {
+      "localId": "quarry-sangha",
+      "plumlineId": "291abeff-5d39-4e56-a6da-fbf4a588ead3",
+      "publicVenue": true,
+      "venue": "plumline"
     }
   ]
 }
