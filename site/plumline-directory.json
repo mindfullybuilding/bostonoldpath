@@ -399,8 +399,8 @@
         "monday"
       ],
       "timeBand": "morning",
-      "location": "200 Carlisle Rd, Bedford, Massachusetts 01730,  United States",
-      "description": "Bi-monthly meetings in the Plum Village Tradition. We practice meditation, mindfulness practices, dharma sharing and regular recitation on the Five Mindfulness Trainings. Each season we enjoy eating meditation together.",
+      "location": "Bedford, Massachusetts 01730,  United States",
+      "description": "Bi-monthly meetings in the Plum Village Tradition. We practice meditation, mindfulness practices, dharma sharing and regular recitation on the Five Mindfulness Trainings. Each season we enjoy eating meditation together. In case of a holiday weekend, we meet the following Monday. Meetings are hybrid. Contact Frances for the Zoom link.",
       "meetingDescription": "Every month on the first and third Mondays at 08:00 (America/New_York), 150 minutes, in person; First and Third Monday, 8-10:30AM. In case of a holiday weekend, we meet the following Monday.",
       "meetingScheduleMode": "structured",
       "languages": [
@@ -439,10 +439,10 @@
       "registerUrl": "https://plumline.org/sanghas/tree-house-sangha#intro",
       "contactKind": "plumline",
       "publicVenue": true,
-      "address": "200 Carlisle Rd, Bedford, Massachusetts 01730,  United States",
+      "address": "Bedford, Massachusetts 01730,  United States",
       "latLng": [
-        42.502968,
-        -71.300738
+        42.498662,
+        -71.290886
       ]
     },
     {
@@ -452,14 +452,14 @@
       "area": "Greater Boston",
       "modality": "in-person",
       "day": "Second and fourth Sunday of the month",
-      "time": "5:30 PM–7:30 PM",
+      "time": "6:30 PM–8:30 PM",
       "days": [
         "sunday"
       ],
       "timeBand": "evening",
-      "location": "366 Marsh St., Belmont, Massachusetts 02478 United States",
+      "location": "Belmont, Massachusetts 02478 United States",
       "description": "An hour of formal meditation practice, sitting, walking, sitting, following by personal check-in, tea, and dharma sharing on a text of Thich Nhat Hanh. Seasonal sangha potlucks, semi-annual days of mindfulness, quarterly recitation of Five Mindfulness Trainings. Winter series of meditation  classes  from 6-7 pm ET prior to sangha gathering. Shared sangha leadership. Everyone welcomed!",
-      "meetingDescription": "Every month on the second and fourth Sundays at 17:30 (America/New_York), 120 minutes, in person",
+      "meetingDescription": "Every month on the second and fourth Sundays at 18:30 (America/New_York), 120 minutes, in person",
       "meetingScheduleMode": "structured",
       "languages": [
         "en"
@@ -468,12 +468,12 @@
       "affinities": [],
       "meetings": [
         {
-          "id": "meeting-6d5f238e4f6f3f35",
+          "id": "meeting-db41e8ed5c5670ed",
           "format": "in-person",
           "rule": {
             "freq": "monthly",
             "interval": 1,
-            "dtstart": "2026-10-11T17:30",
+            "dtstart": "2026-10-11T18:30",
             "tzid": "America/New_York",
             "byweekday": [
               "su"
@@ -483,12 +483,12 @@
               4
             ]
           },
-          "summary": "Every month on the second and fourth Sundays at 17:30 (America/New_York), 120 minutes, in person",
+          "summary": "Every month on the second and fourth Sundays at 18:30 (America/New_York), 120 minutes, in person",
           "durationMinutes": 120,
           "days": [
             "sunday"
           ],
-          "timeLabel": "5:30 PM–7:30 PM",
+          "timeLabel": "6:30 PM–8:30 PM",
           "timeBand": "evening",
           "dayLabel": "Second and fourth Sunday of the month"
         }
@@ -496,10 +496,10 @@
       "registerUrl": "https://plumline.org/sanghas/mountain-bell-sangha-belmont#intro",
       "contactKind": "plumline",
       "publicVenue": true,
-      "address": "366 Marsh St., Belmont, Massachusetts 02478 United States",
+      "address": "Belmont, Massachusetts 02478 United States",
       "latLng": [
-        42.40657,
-        -71.19643
+        42.406367,
+        -71.19818
       ]
     },
     {
@@ -509,14 +509,14 @@
       "area": "Greater Boston",
       "modality": "in-person",
       "day": "Tuesday",
-      "time": "4:00 PM",
+      "time": "4:00 PM–5:30 PM",
       "days": [
         "tuesday"
       ],
       "timeBand": "afternoon",
       "location": "First Parish Lincoln, 4 Bedford Road, Lincoln MA 01773,  United States",
-      "description": "We practice together sitting, walking meditation, reading together a book by Thich Nhat Hanh, Dharma Sharing and metta practice. We have been practicing together since 2011. New members welcome.",
-      "meetingDescription": "Every week on Tuesday at 16:00 (America/New_York), in person; We meet every Tuesday at 4:00 in person and when possible, hybrid.",
+      "description": "The Lincoln Green Fields Sangha began in 2011 at the First Parish in Lincoln. Based on the teachings of Thich Nhat Hanh, the Sangha meets to meditate together and to build a supportive community together. We practice sitting, walking meditation, reading together (books by Thich Nhat Hanh), Dharma sharing and metta practice.  On the last Tuesday of each month, we recite the Five Mindfulness Trainings.  The Sangha warmly welcomes newcomers.  Its members come from Lincoln and surrounding towns.  In the summers, we meet outside.",
+      "meetingDescription": "Every week on Tuesday at 16:00 (America/New_York), 90 minutes, in person; We meet every Tuesday at 4:00 in person and when possible, hybrid.",
       "meetingScheduleMode": "structured",
       "languages": [
         "en"
@@ -526,7 +526,7 @@
       "affinities": [],
       "meetings": [
         {
-          "id": "meeting-f9939d521ffd95bb",
+          "id": "meeting-2ffe2f282fb509d9",
           "format": "in-person",
           "rule": {
             "freq": "weekly",
@@ -537,13 +537,13 @@
               "tu"
             ]
           },
-          "summary": "Every week on Tuesday at 16:00 (America/New_York), in person",
+          "summary": "Every week on Tuesday at 16:00 (America/New_York), 90 minutes, in person",
           "description": "We meet every Tuesday at 4:00 in person and when possible, hybrid.",
-          "durationMinutes": null,
+          "durationMinutes": 90,
           "days": [
             "tuesday"
           ],
-          "timeLabel": "4:00 PM",
+          "timeLabel": "4:00 PM–5:30 PM",
           "timeBand": "afternoon",
           "dayLabel": "Tuesday"
         }
