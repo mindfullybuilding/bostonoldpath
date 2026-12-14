@@ -818,6 +818,54 @@
         42.657264,
         -70.617799
       ]
+    },
+    {
+      "id": "brookline-chestnut-hill-sangha",
+      "name": "Brookline/Chestnut Hill Sangha",
+      "region": "boston",
+      "area": "Greater Boston",
+      "modality": "virtual",
+      "day": "Thursday",
+      "time": "8:30 AM–10:00 AM",
+      "days": [
+        "thursday"
+      ],
+      "timeBand": "morning",
+      "location": "Online",
+      "description": "We meet weekly over zoom. All are welcome and no previous meditation experience is necessary. We practice sitting, walking and dharma sharing in a welcoming, non judgmental confidential setting.",
+      "meetingDescription": "Every week on Thursday at 08:30 (America/New_York), 90 minutes, online",
+      "meetingScheduleMode": "structured",
+      "languages": [
+        "en"
+      ],
+      "supportedBy": "plumline.org",
+      "affinities": [],
+      "meetings": [
+        {
+          "id": "meeting-0fba604c702cbe63",
+          "format": "virtual",
+          "rule": {
+            "freq": "weekly",
+            "interval": 1,
+            "dtstart": "2026-12-17T08:30",
+            "tzid": "America/New_York",
+            "byweekday": [
+              "th"
+            ]
+          },
+          "summary": "Every week on Thursday at 08:30 (America/New_York), 90 minutes, online",
+          "durationMinutes": 90,
+          "days": [
+            "thursday"
+          ],
+          "timeLabel": "8:30 AM–10:00 AM",
+          "timeBand": "morning",
+          "dayLabel": "Thursday"
+        }
+      ],
+      "registerUrl": "https://plumline.org/sanghas/brookline-chestnut-hill-sangha#intro",
+      "contactKind": "plumline",
+      "publicVenue": false
     }
   ]
 }
