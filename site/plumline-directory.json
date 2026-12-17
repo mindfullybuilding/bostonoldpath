@@ -613,54 +613,6 @@
       ]
     },
     {
-      "id": "peaceful-heart-sangha",
-      "name": "Peaceful Heart Sangha",
-      "region": "boston",
-      "area": "Greater Boston",
-      "modality": "virtual",
-      "day": "Friday",
-      "time": "8:30 AM–10:00 AM",
-      "days": [
-        "friday"
-      ],
-      "timeBand": "morning",
-      "location": "Online",
-      "description": "All are welcome and no previous meditation experience is necessary. We rotate facilitation by volunteer who chooses a reading. We practice sitting, walking and dharma sharing in a welcoming, non judgmental confidential setting.",
-      "meetingDescription": "Every week on Friday at 08:30 (America/New_York), 90 minutes, online",
-      "meetingScheduleMode": "structured",
-      "languages": [
-        "en"
-      ],
-      "supportedBy": "bostonoldpath.org",
-      "affinities": [],
-      "meetings": [
-        {
-          "id": "meeting-ef2bca0b43119a90",
-          "format": "virtual",
-          "rule": {
-            "freq": "weekly",
-            "interval": 1,
-            "dtstart": "2026-10-02T08:30",
-            "tzid": "America/New_York",
-            "byweekday": [
-              "fr"
-            ]
-          },
-          "summary": "Every week on Friday at 08:30 (America/New_York), 90 minutes, online",
-          "durationMinutes": 90,
-          "days": [
-            "friday"
-          ],
-          "timeLabel": "8:30 AM–10:00 AM",
-          "timeBand": "morning",
-          "dayLabel": "Friday"
-        }
-      ],
-      "registerUrl": "https://plumline.org/sanghas/peaceful-heart-sangha-ma#intro",
-      "contactKind": "plumline",
-      "publicVenue": false
-    },
-    {
       "id": "living-the-14-sangha",
       "name": "Living the 14 Sangha",
       "region": "boston",
