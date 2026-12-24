@@ -1,7 +1,8 @@
 import { chromium, webkit, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs/promises";
-const { sanghas } = JSON.parse(await fs.readFile("site/plumline-directory.json", "utf8"));
+import { dailySanghas } from "../public/assets/sangha-schedule.js";
+const { sanghas } = JSON.parse(await fs.readFile("dist/assets/site-data.json", "utf8"));
 const base = process.env.TEST_BASE || "http://127.0.0.1:4173";
 const results = [];
 for (const [name, engine] of [
@@ -9,12 +10,19 @@ for (const [name, engine] of [
   ["WebKit", webkit],
 ]) {
   console.log("Checking " + name);
-  const tabKey = name === "WebKit" ? "Alt+Tab" : "Tab";
+  // macOS WebKit uses Option+Tab to include links. Linux CI uses ordinary Tab.
+  const tabKey = name === "WebKit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
   const browser = await engine.launch();
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const ctx = await browser.newContext({
+    timezoneId: "America/New_York",
+    locale: "en-US",
+    viewport: { width: 1440, height: 900 },
+  });
   await ctx.route("https://tile.openstreetmap.org/**", (route) => route.abort());
+  await ctx.route("**/api/events", (route) => route.fulfill({ json: { events: [] } }));
   const p = await ctx.newPage();
-  await p.clock.setFixedTime(new Date("2026-10-19T16:00:00Z"));
+  const calendarDate = "2026-10-19";
+  await p.clock.setFixedTime(new Date(`${calendarDate}T16:00:00Z`));
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
   await p.goto(base + "/");
@@ -73,8 +81,36 @@ for (const [name, engine] of [
   );
   await p.setViewportSize({ width: 1280, height: 900 });
   await expect(p.locator("#group-search")).toBeFocused();
+  const cards = p.locator("[data-group]");
+  const sort = p.locator("[data-sort-sanghas]");
+  const names = sanghas.map(({ name }) => name).sort((a, b) => a.localeCompare(b, "en"));
+  await expect(cards.locator("h2")).toHaveText(names);
+  await sort.selectOption("day");
+  const weekdays = [
+    "sunday",
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+    "saturday",
+    "",
+  ];
+  const days = await cards.evaluateAll((rows) => rows.map((row) => row.dataset.sortDay));
+  expect(days).toEqual([...days].sort((a, b) => weekdays.indexOf(a) - weekdays.indexOf(b)));
+  await expect(p.locator("[data-sort-status]")).toContainText("Sunday to Saturday");
+  await sort.selectOption("name-desc");
+  await expect(cards.locator("h2")).toHaveText(names.toReversed());
+  await sort.selectOption("name-asc");
+  await expect(cards.locator("h2")).toHaveText(names);
   await p.locator("#group-search").fill("Brookline");
-  await expect(p.locator("[data-group]:visible")).toHaveCount(1);
+  const brookline = sanghas.filter(({ name, location, address, description }) =>
+    [name, location, address, description].some((field) => /Brookline/i.test(field)),
+  );
+  expect(brookline.length).toBeGreaterThan(0);
+  await expect(p.locator("[data-group]:visible")).toHaveCount(brookline.length);
+  for (const group of brookline)
+    await expect(p.locator(`[data-group="${group.id}"]`)).toBeVisible();
   await p.locator("#group-search").fill("Dandelions");
   const dandelions = p.locator("#dandelions-of-the-heart-sangha");
   await expect(dandelions).toBeVisible();
@@ -135,13 +171,26 @@ for (const [name, engine] of [
     await disclosure.press("Enter");
     await expect(details.getByRole("heading", { name: "About" })).toBeHidden();
   }
-  const textSchedule = p.locator("#path-of-peace-sangha .group-metadata");
-  await expect(textSchedule).toBeVisible();
-  await expect(textSchedule).toContainText("When");
-  await expect(textSchedule).toContainText(/Monday/i);
+  for (const group of sanghas.filter(
+    (g) => g.meetingScheduleMode === "text" && g.meetingDescription,
+  )) {
+    const metadata = p.locator(`[data-group="${group.id}"] .group-metadata`);
+    await expect(metadata).toBeVisible();
+    await expect(metadata).toContainText("When");
+    await expect(metadata).toContainText(group.meetingDescription);
+  }
   await p.locator(".filters summary").first().click();
   await p.getByLabel("Online", { exact: true }).check();
-  await expect(p.locator("[data-group]:visible")).toHaveCount(5);
+  const online = sanghas.filter((group) =>
+    group.meetings?.length
+      ? group.meetings.some(
+          ({ format, listedUntil }) =>
+            format === "virtual" && (!listedUntil || listedUntil >= calendarDate),
+        )
+      : group.modality === "virtual",
+  );
+  await expect(p.locator("[data-group]:visible")).toHaveCount(online.length);
+  for (const group of online) await expect(p.locator(`[data-group="${group.id}"]`)).toBeVisible();
   await expect(p.locator("#living-the-14-sangha")).toBeVisible();
   await p.locator("[data-group]:visible").first().locator("summary").focus();
   await p.keyboard.press("Enter");
@@ -267,7 +316,32 @@ for (const [name, engine] of [
       nextHeading.y - (previousParagraph.y + previousParagraph.height),
     );
   }
-  await p.goto(base + "/");
+  // Check two different Mondays and a Thursday against the current published schedule.
+  // The roster can change independently of the code in a daily Plumline sync.
+  for (const date of ["2026-12-14", "2026-12-17", "2026-12-21"]) {
+    const noon = new Date(`${date}T17:00:00Z`);
+    await p.clock.setFixedTime(noon);
+    await p.goto(base + "/");
+    await expect(p.locator("[data-sangha-date] time")).toHaveAttribute("datetime", date);
+    const { scheduled, uncertain } = dailySanghas(sanghas, noon);
+    const rows = p.locator("[data-today-sanghas] .sangha-schedule-row");
+    await expect(rows).toHaveCount(scheduled.length + uncertain.length);
+    for (const group of [...scheduled, ...uncertain]) {
+      const row = rows
+        .filter({ has: p.locator(`a[href$="#${group.id}"]`) })
+        .filter({ has: p.locator(".schedule-time", { hasText: group.time }) })
+        .first();
+      await expect(row.locator(".schedule-time")).toHaveText(group.time);
+      await expect(row.locator(".schedule-place")).toContainText(
+        group.modality === "virtual" ? "Online" : group.location,
+      );
+      if (uncertain.includes(group))
+        await expect(row.locator(".schedule-recurrence")).toHaveText(
+          `${group.day} · Date unconfirmed`,
+        );
+      else await expect(row.locator(".schedule-recurrence")).toHaveCount(0);
+    }
+  }
   // Text spacing overrides and 200% text enlargement; 320px viewport models 400% reflow at 1280px.
   await p.setViewportSize({ width: 1280, height: 800 });
   await p.addStyleTag({
@@ -294,6 +368,7 @@ for (const [name, engine] of [
   expect(errors).toEqual([]);
   await browser.close();
 }
+await fs.mkdir("outputs/release-verification", { recursive: true });
 await fs.writeFile(
   "outputs/release-verification/interactions.json",
   JSON.stringify(results, null, 2),

@@ -1,5 +1,6 @@
 import { chromium, expect } from "@playwright/test";
 import fs from "node:fs/promises";
+import { matchesSangha } from "../public/assets/sangha-filters.js";
 import { dailySanghas } from "../public/assets/sangha-schedule.js";
 const base = process.env.TEST_BASE || "https://bostonmindfulness.vercel.app";
 await fs.mkdir("outputs/release-verification", { recursive: true });
@@ -80,7 +81,12 @@ expect(await p.locator(".site-footer").evaluate((e) => getComputedStyle(e).borde
   "0px",
 );
 await expect(p.locator(".hero-secondary")).toHaveText("New? Start Here.");
-const today = dailySanghas(JSON.parse(await fs.readFile("site/sanghas.json", "utf8")));
+const directory = await p.request.get(base + "/assets/site-data.json");
+expect(directory.ok()).toBe(true);
+const { sanghas } = await directory.json();
+expect(sanghas.length).toBeGreaterThan(0);
+const today = dailySanghas(sanghas);
+await expect(p.locator("[data-sangha-date] time")).toHaveAttribute("datetime", today.date);
 await expect(p.locator("[data-today-sanghas] > ul > li")).toHaveCount(
   today.scheduled.length + today.uncertain.length,
 );
@@ -99,20 +105,27 @@ await expect(p.locator("dialog")).toBeVisible();
 await p.keyboard.press("Escape");
 await p.goto(base + "/find-a-sangha.html");
 await expect(p.locator(".month-grid")).toBeVisible();
-await p.getByRole("button", { name: "Filter groups" }).click();
+await p.getByRole("button", { name: "Filters", exact: true }).click();
 await p.locator("#group-search").fill("Brookline");
-await expect(p.locator("[data-group]:visible")).toHaveCount(2);
-await p.locator("[data-group]:visible").first().locator("summary").click();
-await expect(
-  p.locator("[data-group]:visible").first().getByRole("link", { name: "Contact Organizer" }),
-).toBeVisible();
-await expect(
-  p
-    .locator("[data-group]:visible")
-    .first()
-    .getByRole("link", { name: "Get Directions", exact: true }),
-).toHaveAttribute("href", /^https:\/\/www\.google\.com\/maps\/dir\//);
-await p.locator('a[href="/subscribe-calendar.html"]').first().click();
+const search = new URLSearchParams({ search: "Brookline" });
+const matches = sanghas.filter((group) => matchesSangha(group, search));
+await expect(p.locator("[data-group]:visible")).toHaveCount(matches.length);
+await p.getByRole("button", { name: "Close filters" }).click();
+for (const group of matches) await expect(p.locator(`[data-group="${group.id}"]`)).toBeVisible();
+const venue = matches.find((group) => group.publicVenue && group.address && !group.approximate);
+expect(venue, "Brookline search should include a public meeting venue").toBeDefined();
+const card = p.locator(`[data-group="${venue.id}"]`);
+await card.locator("summary").click();
+await expect(card.locator(".group-details-content")).toBeVisible();
+await expect(card.getByRole("link", { name: "Message via Plumline" })).toHaveAttribute(
+  "href",
+  venue.registerUrl,
+);
+await expect(card.getByRole("link", { name: "Get Directions", exact: true })).toHaveAttribute(
+  "href",
+  /^https:\/\/www\.google\.com\/maps\/dir\//,
+);
+await p.locator("#subscribe-calendar").click();
 await p.waitForLoadState("load");
 await p.locator("[data-copy]").click();
 await expect(p.locator(".copy-status")).toContainText(/copied|selected/);
