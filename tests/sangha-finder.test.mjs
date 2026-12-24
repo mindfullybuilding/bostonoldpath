@@ -104,8 +104,8 @@ test("map and directions use reviewed venues, preserving links to local cards", 
       id: venue.id,
       name: venue.name,
       location: venue.address,
-      meetingTimes: ["Tuesday morning", "Sunday evening"],
-      format: "Hybrid",
+      meetingTimes: ["In person · Tuesday morning", "Online · Sunday evening"],
+      format: "",
       lat: 42.37,
       lng: -71.1,
     },
@@ -136,6 +136,46 @@ test("map and directions use reviewed venues, preserving links to local cards", 
   }
 });
 
+test("Hybrid identifies a single hybrid sitting, not separate online and in-person meetings", () => {
+  const hybrid = {
+    ...sangha,
+    publicVenue: true,
+    meetings: [{ ...sangha.meetings[0], format: "hybrid" }],
+  };
+  const { mapVenues, groupsHTML } = directoryView([hybrid], card, { useDirectoryMap: true });
+  const filter = filters([["modality", "hybrid"]]);
+  assert.equal(matchesSangha(sangha, filter), false);
+  assert.equal(matchesSangha(hybrid, filter), true);
+  assert.equal(mapVenues[0].format, "Hybrid");
+  assert.deepEqual(mapVenues[0].meetingTimes, ["Tuesday morning"]);
+  assert.match(groupsHTML, /<dt>Format<\/dt>\s*<dd>Hybrid<\/dd>/);
+});
+
+test("town-level pins give joining guidance instead of directions to a town center", () => {
+  for (const address of [
+    "Bedford, Massachusetts 01730,  United States",
+    "Belmont, Massachusetts 02478 United States",
+    "Rockport, MA",
+  ]) {
+    const venue = { ...sangha, publicVenue: true, location: address, address };
+    const view = directoryView([venue], card, { useDirectoryMap: true });
+    assert.equal(view.mapVenues.length, 1);
+    const guidance =
+      address.split(",")[0] + ", MA · Contact the organizer for the meeting address.";
+    assert.equal(view.mapVenues[0].location, guidance);
+    assert.ok(view.groupsHTML.includes(guidance));
+    assert.doesNotMatch(view.groupsHTML, /Get Directions|maps\/dir/);
+  }
+  const venue = {
+    ...sangha,
+    publicVenue: true,
+    address: "Orange Door Collaborative, Cambridge, MA 02139",
+  };
+  const view = directoryView([venue], card, { useDirectoryMap: true });
+  assert.match(view.groupsHTML, /Get Directions/);
+  assert.equal(view.mapVenues[0].location, venue.address);
+});
+
 test("preview cards escape upstream content and reject unsafe contact URLs", () => {
   const raw = {
     ...sangha,
@@ -153,7 +193,12 @@ test("Songbird pairs each format with one readable recurrence and time range", a
     await readFile(new URL("../site/plumline-directory.json", import.meta.url), "utf8"),
   );
   const group = sanghas.find(({ id }) => id === "peaceful-songbird-sangha");
-  const { groupsHTML } = directoryView([group], card, { useDirectoryMap: true });
+  const { groupsHTML, mapVenues } = directoryView([group], card, { useDirectoryMap: true });
+  assert.deepEqual(mapVenues[0].meetingTimes, [
+    "In person · Third Saturday of the month, 9:30 AM–11:30 AM",
+    "Online · Saturday, 9:30 AM–11:00 AM · weekly",
+  ]);
+  assert.equal(mapVenues[0].format, "");
 
   assert.match(
     groupsHTML,

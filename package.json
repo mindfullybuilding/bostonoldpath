@@ -8,7 +8,7 @@
     "preview": "node scripts/preview.mjs",
     "lint": "eslint .",
     "test": "node --test tests/*.test.mjs",
-    "test:browser": "node tests/browser-check.mjs && node tests/interactions.mjs",
+    "test:browser": "node tests/browser-check.mjs && node tests/interactions.mjs && node tests/navigation.mjs",
     "test:links": "node tests/links.mjs",
     "build:plumline-preview": "node scripts/build-site.mjs --plumline-preview"
   },
@@ -18,9 +18,9 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
-    "@eslint/js": "^9.32.0",
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.60.0",
-    "eslint": "^9.32.0",
+    "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.1.1",
     "eslint-plugin-prettier": "^5.2.6",
     "globals": "^15.15.0",

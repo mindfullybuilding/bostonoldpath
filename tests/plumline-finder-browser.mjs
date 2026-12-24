@@ -105,6 +105,16 @@ try {
   await pointerDetails.getByRole("button", { name: "Close map details" }).click();
   await expect(pointerPin).toBeFocused();
 
+  const pathPin = map.getByRole("button", { name: "View Path of Peace Sangha", exact: true });
+  await pathPin.click();
+  const pathDetails = map.getByRole("region", { name: "Path of Peace Sangha", exact: true });
+  await expect(pathDetails.getByText("Online · Monday, 7:00 PM–8:30 PM · weekly")).toBeVisible();
+  await expect(
+    pathDetails.getByText("In person · Second Monday of the month, 7:00 PM–8:30 PM"),
+  ).toBeVisible();
+  await expect(pathDetails.getByText("Hybrid", { exact: true })).toHaveCount(0);
+  await pathDetails.getByRole("button", { name: "Close map details" }).click();
+
   await pin.focus();
   await pin.press("Enter");
   await expect(details).toBeFocused();

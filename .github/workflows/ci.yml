@@ -27,11 +27,12 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - run: npm audit --audit-level=high
       - run: npm run lint
       - run: npm test
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
-      - name: Check generated pages and internal links
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Check production pages, links, accessibility and interactions
         run: |
           node scripts/preview.mjs > "$RUNNER_TEMP/site-preview.log" 2>&1 &
           preview_pid=$!
@@ -41,6 +42,7 @@ jobs:
             exit 1
           fi
           npm run test:links
+          npm run test:browser
       - name: Check the Plumline preview with sample data
         run: |
           npm run build:plumline-preview

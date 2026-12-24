@@ -32,7 +32,7 @@ Actual rendered gradient backgrounds were sampled across the complete label rect
 
 ## Fix and retest record
 
-The WebKit pointer/focus race, stretched initial mobile artwork, misaligned editorial introductions and newcomer heading alignment were fixed and retested. See root `design-qa.md` and the final screenshots. The wider mobile artwork is a masked natural-proportion crop, not an elongated decorative stripe.
+The WebKit pointer/focus race, stretched initial mobile artwork, misaligned editorial introductions and newcomer heading alignment were fixed and retested. See the [archived screenshots](https://github.com/mindfullybuilding/bostonoldpath/tree/92a0780e463627cf1622c954d20b473ea51cdadd/docs/water-gloss-2026-10-19). The wider mobile artwork is a masked natural-proportion crop, not an elongated decorative stripe.
 
 ## Accessibility boundaries
 

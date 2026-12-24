@@ -25,7 +25,7 @@ jobs:
         with:
           node-version-file: .nvmrc
       - name: Restore the last successful validator
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: .cache/plumline/sync-state.json
           key: plumline-sync-${{ github.ref }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -70,7 +70,7 @@ jobs:
             });
             await core.summary.addLink("Published directory update", createCommitOnBranch.commit.url).write();
       - name: Save the validator after a successful sync
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: .cache/plumline/sync-state.json
           key: plumline-sync-${{ github.ref }}-${{ github.run_id }}-${{ github.run_attempt }}

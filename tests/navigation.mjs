@@ -1,7 +1,7 @@
 import { chromium, webkit, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs/promises";
-const { sanghas } = JSON.parse(await fs.readFile("site/plumline-directory.json", "utf8"));
+const { sanghas } = JSON.parse(await fs.readFile("dist/assets/site-data.json", "utf8"));
 const base = process.env.TEST_BASE || "http://127.0.0.1:4173";
 const results = [];
 for (const [engineName, engine] of [
@@ -11,7 +11,8 @@ for (const [engineName, engine] of [
   console.log("Checking navigation: " + engineName);
   const browser = await engine.launch();
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  await context.route("https://www.google.com/maps/**", (r) => r.abort());
+  await context.route("https://tile.openstreetmap.org/**", (route) => route.abort());
+  await context.route("**/api/events", (route) => route.fulfill({ json: { events: [] } }));
   const p = await context.newPage();
   const go = async (group, name) => {
     const trigger = p.locator(".desktop-nav").getByRole("link", { name: group, exact: true });
@@ -53,15 +54,15 @@ for (const [engineName, engine] of [
   await expect(p.locator(".river-illustration")).toHaveAttribute("alt", "");
   await p.locator(".river-stops").getByRole("link", { name: "Find a Sangha", exact: true }).click();
   await expect(p.locator("[data-group]")).toHaveCount(sanghas.length);
-  const first = p.locator("#dandelions-of-the-heart-sangha");
-  await expect(first.getByRole("link", { name: "Contact Organizer", exact: true })).toHaveAttribute(
-    "href",
-    /^mailto:/,
-  );
+  const group = sanghas.find((s) => s.contactKind === "plumline" && s.description);
+  expect(group, "A Plumline group with a description is required").toBeDefined();
+  const first = p.locator(`[data-group="${group.id}"]`);
+  await expect(
+    first.getByRole("link", { name: "Message via Plumline", exact: true }),
+  ).toHaveAttribute("href", group.registerUrl);
   await first.locator("summary").click();
-  await expect(first.locator(".metadata")).toContainText(
-    "Contact the organizer for meeting location and online details.",
-  );
+  await expect(first.locator(".group-details-content")).toBeVisible();
+  await expect(first.locator(".group-details-content")).toContainText(group.description);
   await go("Get Involved", "Events Calendar");
   await expect(p).toHaveURL(base + "/find-a-sangha.html#calendar");
   await p

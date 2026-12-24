@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import Mustache from "mustache";
 import { normalizePlumlineSnapshot } from "../lib/plumline.mjs";
+import { reviewedSchedule } from "../site/reviewed-schedules.mjs";
 import { config } from "../site/config.mjs";
 import { esc, link } from "../site/html.mjs";
 import { localNavigation } from "../site/layouts/breadcrumbs.mjs";
@@ -67,6 +68,8 @@ if (fixturePreview) {
       throw new Error("The published Plumline directory does not match the approved roster.");
   }
 }
+
+sanghas = sanghas.map(reviewedSchedule);
 
 const plumlinePreview = fixturePreview
   ? "Plumline preview with sample data."
