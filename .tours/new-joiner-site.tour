@@ -59,7 +59,7 @@
     },
     {
       "file": ".github/workflows/ci.yml",
-      "line": 34,
+      "line": 35,
       "title": "Verify before merging",
       "description": "GitHub checks the production build and a sample directory. Review the browser tests, page links and Vercel preview before merging."
     }
