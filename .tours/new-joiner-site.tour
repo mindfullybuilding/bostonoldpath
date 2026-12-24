@@ -11,19 +11,19 @@
     },
     {
       "file": "README.md",
-      "line": 47,
-      "title": "Pick a small first change",
-      "description": "Follow the worked example to update a confirmed meeting detail on a short-lived branch. The example uses a real record without requiring a test edit to be published."
+      "line": 48,
+      "title": "Trace a published meeting",
+      "description": "Edit meeting details in Plumline. The daily sync writes the directory snapshot after checking the selected records. Use the fixture preview to experiment with sample data locally."
     },
     {
-      "file": "site/sanghas.json",
-      "line": 203,
-      "title": "Find the listing",
-      "description": "The directory and homepage schedule share this record. Keep the ID stable. Day and time fields are displayed to visitors, while days and timeBand support filtering and scheduling."
+      "file": "site/plumline-roster.json",
+      "line": 4,
+      "title": "Identify a listing",
+      "description": "Each approved entry pairs a local ID with a Plumline ID. The local ID also identifies the listing in site/plumline-directory.json and its link on the website. Keep these IDs stable."
     },
     {
       "file": "site/pages/find-a-sangha.html",
-      "line": 47,
+      "line": 136,
       "title": "Find the page template",
       "description": "This file matches /find-a-sangha.html. It owns the page and filter layout. The placeholder receives the server-rendered cards, which also work before browser JavaScript loads."
     },
@@ -35,19 +35,19 @@
     },
     {
       "file": "site/pages/find-a-sangha.mjs",
-      "line": 38,
+      "line": 86,
       "title": "Trace the data into the card",
-      "description": "The view prepares the meeting format, directions, and organizer contact. Update the JSON for a single group. Change this function when the same behavior should apply to every card."
+      "description": "The view prepares the meeting format, directions, and organizer contact. Change this function when the same display rule should apply to every card."
     },
     {
       "file": "scripts/build-site.mjs",
-      "line": 47,
+      "line": 22,
       "title": "Trace the HTML build",
-      "description": "The build combines each registered page with the shared layout and writes it to dist/. The same build emits the directory data for the browser. Make edits in site/ so the changes survive a rebuild."
+      "description": "A normal build reads the published snapshot. The fixture preview uses sample listings. Both builds generate HTML and browser data in dist/."
     },
     {
       "file": "public/assets/mcgb.js",
-      "line": 198,
+      "line": 250,
       "title": "Trace browser filtering",
       "description": "The browser reads generated site data and uses each record’s ID to find its existing card. Check the relevant filter in the local preview after changing a meeting format or day."
     },
@@ -61,7 +61,7 @@
       "file": ".github/workflows/ci.yml",
       "line": 34,
       "title": "Verify before merging",
-      "description": "GitHub runs lint, unit tests, and the build, then starts the built preview and checks each registered page and its internal links. Use the Vercel preview to check behavior and layout before squash-merging."
+      "description": "GitHub checks the production build and a sample directory. Review the browser tests, page links and Vercel preview before merging."
     }
   ]
 }

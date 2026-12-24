@@ -6,7 +6,7 @@ const out = "outputs/water-gloss-2026-10-19";
 await fs.mkdir(out, { recursive: true });
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 1440, height: 1000 } });
-await ctx.route("https://www.google.com/maps/**", (r) => r.abort());
+await ctx.route("https://tile.openstreetmap.org/**", (r) => r.abort());
 const p = await ctx.newPage();
 const results = [];
 for (const page of [
@@ -58,7 +58,7 @@ for (const state of [
           ? "/resources.html"
           : "/"),
   );
-  let selectors = [".full-brand", ".nav-trigger", ".desktop-nav > a", ".header-actions .button"];
+  let selectors = [".nav-trigger", ".desktop-nav > a", ".header-actions .button"];
   if (state.startsWith("resource")) {
     const firstCard = ".resource-group:first-of-type .resource-grid > .resource-card:first-child";
     await p.locator(firstCard).scrollIntoViewIfNeeded();
@@ -71,7 +71,7 @@ for (const state of [
     selectors = [".voices-submission .button.primary"];
     if (state === "primary-hover") await p.locator(selectors[0]).hover();
   }
-  if (state === "mobile-header") selectors = [".compact-brand", ".header-actions .button"];
+  if (state === "mobile-header") selectors = [".header-actions .button"];
   if (state === "drawer-selected") {
     await p.locator("[data-open-drawer]").click();
     await p.locator(".drawer-trigger").first().click();

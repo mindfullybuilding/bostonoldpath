@@ -4,8 +4,9 @@ import fs from "node:fs/promises";
 const b = await chromium.launch();
 const ctx = await b.newContext();
 const results = [];
+await fs.mkdir("outputs/release-verification", { recursive: true });
 for (const [name, url] of [
-  ["Google calendar", config.googleCalendarEmbedUrl],
+  ["Togetherness", "https://withtogetherness.org/"],
   ["Contribution form", config.communityVoicesFormUrl],
 ]) {
   const p = await ctx.newPage();
@@ -14,7 +15,7 @@ for (const [name, url] of [
   const text = await p.locator("body").innerText();
   results.push({ name, url: p.url(), title: await p.title(), text: text.slice(0, 6000) });
   await p.screenshot({
-    path: `outputs/release-verification/${name === "Google calendar" ? "anonymous-calendar" : "anonymous-form"}.png`,
+    path: `outputs/release-verification/${name === "Togetherness" ? "togetherness" : "anonymous-form"}.png`,
   });
 }
 await fs.writeFile("outputs/release-verification/external.json", JSON.stringify(results, null, 2));

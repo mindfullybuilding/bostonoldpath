@@ -5,7 +5,7 @@ Production alias: https://bostonmindfulness.vercel.app.
 Baseline source: `4c70a36`, tag `mcgb-pre-redesign-2026-10-19`.
 Prior ready deployment: `dpl_B65NWTLY4HcSmwDSA6gtFeapuGTY`.
 Rollback URL: https://bostonoldpath-3wx6bad7g-mindfullybuildings-projects.vercel.app.
-Snapshot: `design-prototypes/archive/2026-10-19-live/` (not deployed; not publicly linked).
+The [pre-migration snapshot](https://github.com/mindfullybuilding/bostonoldpath/tree/92a0780e463627cf1622c954d20b473ea51cdadd/design-prototypes/archive/2026-10-19-live) is archived in Git history.
 
 The first protected preview built successfully and its `/api/events` endpoint returned valid JSON with an empty upcoming list, consistent with the source containing only a past test event. Final preview and production IDs and HTTP results are recorded in the production verification artifact after deployment. No new project, domain, Google calendar synchronization service, or duplicate event data was created.
 

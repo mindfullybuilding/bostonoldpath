@@ -42,20 +42,11 @@ test-results/
 *.sw?
 .vercel
 
-# Local photo sources and transcription review archive
+# Local source material, archived prototypes and generated reports
 /Photos/
-/outputs/photos-transcription/
 /public/assets/GBCOM Website Working Group.pdf
-
-# Local production, resource/navigation captures and responsive layout verification
-/outputs/site-verification/
-
-# Local audit images, downloaded photo originals, generated artwork masters, browser evidence, and machine-specific output
-# Only optimized public assets and their documented provenance belong in source control.
-# Whole-tile hit-area/focus captures and deployment comparisons remain under /outputs/.
+/design-prototypes/
 /outputs/
-# Meeting reference remains local even inside the source preservation snapshot.
-/design-prototypes/archive/**/public/assets/GBCOM Website Working Group.pdf
 
 # Local browser profiles, automation traces, design reference captures and release evidence
 /.browser-profiles/

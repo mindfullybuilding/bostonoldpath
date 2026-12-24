@@ -7,6 +7,7 @@ const context = await browser.newContext({ permissions: ["clipboard-read", "clip
 const page = await context.newPage();
 const base = process.env.TEST_BASE || "http://127.0.0.1:4173";
 const results = [];
+await fs.mkdir("outputs/release-verification", { recursive: true });
 const scan = async (name) => {
   const r = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
@@ -14,7 +15,7 @@ const scan = async (name) => {
     .analyze();
   results.push({
     name,
-    scope: "First-party HTML; external iframes evaluated separately in third-party.json",
+    scope: "First-party HTML and map controls",
     violations: r.violations.map((v) => ({ id: v.id, targets: v.nodes.map((n) => n.target) })),
   });
   expect(r.violations).toEqual([]);
@@ -59,8 +60,7 @@ await page.goto(base + "/find-a-sangha.html");
 await expect(page.locator(".agenda-status")).toContainText("temporarily unavailable");
 await scan("Feed error state");
 await page.screenshot({ path: "outputs/release-verification/calendar-error.png", fullPage: true });
-await page.route("https://calendar.google.com/**", (r) => r.abort());
-await page.route("https://www.google.com/maps/**", (r) => r.abort());
+await page.route("https://tile.openstreetmap.org/**", (r) => r.abort());
 await page.reload();
 await expect(page.locator("#subscribe-calendar")).toBeVisible();
 await expect(page.locator("[data-group]")).toHaveCount(sanghas.length);
