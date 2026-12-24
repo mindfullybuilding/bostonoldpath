@@ -43,7 +43,7 @@ git switch -c fix/example
 git push -u origin fix/example
 ```
 
-GitHub Actions runs lint, unit tests, the build, internal link checks, browser checks with published data, and the Plumline fixture test for pull requests into `main` and pushes to `main`. Review the diff and checks before squash-merging. For visual changes, record the tested commit, build mode, pages, and screen sizes. The repository's GitHub plan currently requires this review convention to be followed manually.
+GitHub Actions checks dependencies for high and critical advisories and runs lint, unit tests, the build, internal link checks, browser checks with published data, and the Plumline fixture test for pull requests into `main` and pushes to `main`. Review the diff and checks before squash-merging. For visual changes, record the tested commit, build mode, pages, and screen sizes. The repository's GitHub plan currently requires this review convention to be followed manually.
 
 ## Plumline directory
 
@@ -66,7 +66,7 @@ Open [Find a Sangha](http://127.0.0.1:4175/find-a-sangha.html) or run `TEST_BASE
 
 ## Verification
 
-Run `npm run lint`, `npm test`, and `npm run build`. For browser checks, install Chromium and WebKit with `npx playwright install chromium webkit`, start `npm run preview`, and run `npm run test:browser` in a second terminal. Rebuild with `npm run build` after a fixture preview so these checks use the published directory.
+Run `npm audit --audit-level=high`, `npm run lint`, `npm test`, and `npm run build`. For browser checks, install Chromium and WebKit with `npx playwright install chromium webkit`, start `npm run preview`, and run `npm run test:browser` in a second terminal. Rebuild with `npm run build` after a fixture preview so these checks use the published directory.
 
 With the built preview running and Chromium installed, run `npm run test:links` to repeat the CI page and link check. Keep local screenshots and verification reports under `outputs/`, which Git ignores. The calendar reads the public Groups.io feed. Browser fixtures simulate calendar responses without publishing events.
 
