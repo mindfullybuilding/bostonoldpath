@@ -493,7 +493,9 @@ if (todaySanghas) {
       }),
     );
     todaySanghas.innerHTML = dailyMarkup(model);
-    status.textContent = `${model.scheduled.length + model.uncertain.length} regular sanghas listed for ${dateLabel}.`;
+    status.textContent =
+      `${model.scheduled.length} regular sanghas listed for ${dateLabel}.` +
+      (model.uncertain.length ? ` ${model.uncertain.length} with an unconfirmed date.` : "");
     status.classList.add("sr-only");
   };
   status.textContent = "Loading today’s sanghas…";

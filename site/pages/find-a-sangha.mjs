@@ -51,6 +51,16 @@ function venueCoordinates(sangha) {
   return null;
 }
 
+// Plumline may supply a town center as the pin even when the venue is private.
+function townOnlyLocation(value) {
+  const match = value
+    ?.trim()
+    .match(
+      /^([^,\d]+),\s*(?:MA|Massachusetts)(?:\s+\d{5}(?:-\d{4})?)?(?:,?\s+(?:United States|USA))?$/i,
+    );
+  return match?.[1].trim();
+}
+
 function organizerLink(value) {
   try {
     const url = new URL(value);
@@ -83,11 +93,12 @@ function sanghaCardView(sangha, useDirectoryMap) {
       group: "Visit sangha website",
     }[sangha.contactKind] || "Contact Organizer";
   const address = useDirectoryMap && sangha.publicVenue !== true ? "" : sangha.address;
+  const town = modality !== "virtual" && townOnlyLocation(address || sangha.location);
   const coordinates = isPublicVenue(sangha) && venueCoordinates(sangha);
   const directionsDestination = address || (coordinates && `${coordinates.lat},${coordinates.lng}`);
   const canShowDirections = useDirectoryMap ? isPublicVenue(sangha) : modality !== "virtual";
   const directionsUrl =
-    canShowDirections && directionsDestination
+    canShowDirections && !town && directionsDestination
       ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(directionsDestination)}`
       : "";
   const usesContactFallback =
@@ -156,8 +167,11 @@ function sanghaCardView(sangha, useDirectoryMap) {
     ...notes,
   ].some((text) => comparable(text) === comparable(additionalNote));
   const scheduleNotes = [...notes, ...(additionalNote && !alreadyShown ? [additionalNote] : [])];
-  const location =
-    modality === "virtual" ? "" : address || (sangha.location !== "Online" && sangha.location);
+  const location = town
+    ? town + ", MA · Contact the organizer for the meeting address."
+    : modality === "virtual"
+      ? ""
+      : address || (sangha.location !== "Online" && sangha.location);
   const affinityList = sangha.affinities?.join(", ");
   const dayOrder = sangha.meetings?.length
     ? firstMeetingDay(sangha.meetings.flatMap(({ days }) => days || []))
@@ -225,7 +239,9 @@ export function directoryView(sanghas, cardTemplate, { useDirectoryMap = false }
     for (const sangha of cards) {
       const coordinates = isPublicVenue(sangha) && venueCoordinates(sangha);
       if (!coordinates) continue;
-      const meetingTimes = sangha.sessions.map(({ when }) => when);
+      const meetingTimes = sangha.sessions.map(({ format, when }) =>
+        format ? format + " · " + when : when,
+      );
       if (!meetingTimes.length && sangha.fallbackSchedule)
         meetingTimes.push(sangha.fallbackSchedule);
       mapVenues.push({
@@ -233,7 +249,7 @@ export function directoryView(sanghas, cardTemplate, { useDirectoryMap = false }
         name: sangha.name,
         location: sangha.location,
         meetingTimes,
-        format: meetingFormats[sangha.modality],
+        format: sangha.meetingFormat,
         ...coordinates,
       });
     }

@@ -62,6 +62,14 @@ export function dailySanghas(groups, value = new Date()) {
   const scheduled = [],
     uncertain = [];
   for (const group of groups) {
+    if (
+      group.unconfirmedWeek &&
+      !group.meetings?.length &&
+      group.days.includes(day.weekday.toLowerCase())
+    ) {
+      uncertain.push(group);
+      continue;
+    }
     if (Array.isArray(group.meetings)) {
       for (const meeting of group.meetings) {
         for (const start of meetingOccurrences(meeting, bounds)) {
@@ -89,7 +97,14 @@ const escape = (value) =>
   );
 export function scheduleRow(group, showRule = false) {
   const mode = { "in-person": "In person", hybrid: "Hybrid", virtual: "Online" }[group.modality];
-  return `<li class="sangha-schedule-row"><div><a href="/find-a-sangha.html#${encodeURIComponent(group.id)}">${escape(group.name)}</a>${showRule && (ordinalWeeks[group.id] || group.id === "lotus-pond-sangha") ? `<span class="schedule-recurrence">${group.id === "lotus-pond-sangha" ? "Every other Thursday" : escape(group.day)}</span>` : ""}</div><span class="schedule-time">${escape(group.time)}</span><span class="schedule-place">${escape(group.location)}${group.location === "Online" || !mode ? "" : ` · ${mode}`}</span></li>`;
+  const recurrence = group.unconfirmedWeek
+    ? group.day + " · Date unconfirmed"
+    : group.id === "lotus-pond-sangha"
+      ? "Every other Thursday"
+      : ordinalWeeks[group.id]
+        ? group.day
+        : "";
+  return `<li class="sangha-schedule-row"><div><a href="/find-a-sangha.html#${encodeURIComponent(group.id)}">${escape(group.name)}</a>${showRule && recurrence ? `<span class="schedule-recurrence">${escape(recurrence)}</span>` : ""}</div><span class="schedule-time">${escape(group.time)}</span><span class="schedule-place">${escape(group.location)}${group.location === "Online" || !mode ? "" : ` · ${mode}`}</span></li>`;
 }
 export function dailyMarkup(model) {
   const groups = [...model.scheduled, ...model.uncertain].sort(
